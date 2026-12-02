@@ -3,7 +3,7 @@
 **Name:** Example Student (instructor example)
 **Project:** Dealer's Choice
 **App name:** Sprout
-**Repo link:** https://github.com/cassmbautista/csc110-example-sprout-steered
+**Repo link:** https://github.com/cassmbautista/csc110-example-sprout/tree/main/sprout-steered
 
 ## My idea in two sentences
 Sprout is a plant care tracker for someone with a lot of houseplants who keeps forgetting which ones need water.

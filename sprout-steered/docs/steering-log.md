@@ -265,3 +265,20 @@ You'll use these in your write-up and slides. Template:
     build-order rows, and it put them back.
 - **What I learned:** In a max loop, `>` means a tie doesn't replace the current best, so the first plant found stays.
 - **Next:** `/clear`, then `/demo-prep`. Fresh-clone test. Tag `final` once the slides PDF is in `docs/`.
+
+## 2026-12-02 — Demo prep (demo script, slides content, practice Q&A)
+- **Goal:** Get ready for the Dec 9 presentation: a timed demo script (`docs/demo-script.md`) and slide-by-slide content
+  (`docs/slides-content.md`) with repo links, then practice Q&A.
+- **What I asked for:** `/demo-prep`, with links built from the new repo address my instructor will publish:
+  `https://github.com/cassmbautista/csc110-example-sprout/tree/main/sprout-steered`.
+- **How I steered / corrected Claude:**
+  - **Gave Claude the new repo link** and had it fix the old `csc110-example-sprout-steered` link in the proposal and
+    the write-up, so every doc points to the same place.
+  - **Asked Claude to double-check the slide links.** All 14 were fine, nothing broken. I also checked a couple myself
+    against the code.
+  - **Did 2 practice Q&A questions** and scored 4/5 and 5/5.
+- **What I learned:** The 4/5 was "why is Room a class and not a String?" I said empty rooms would disappear with
+  Strings, but that's not really true, because Garden could keep a list of name Strings. The real problem is that every
+  plant would hold its own copy of the room name, and a rename would mean keeping all of them in sync by hand (D9).
+- **Next:** Export the slides PDF from `docs/slides-content.md` into `docs/` (not done yet, so the `final` tag doesn't
+  include it). Fresh-clone test (`git clone` into a new folder → `bash run.sh`). Present on Dec 9.

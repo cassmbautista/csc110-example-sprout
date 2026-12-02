@@ -3,7 +3,7 @@
 Sections marked (YOU) must be in your own words. Due Wed Dec 9. -->
 
 **Name:** Example Student (instructor example) · **Project:** Sprout 🌱 (Dealer's Choice: plant care tracker) ·
-**Repo:** https://github.com/cassmbautista/csc110-example-sprout-steered *(not pushed yet, see section 6)*
+**Repo:** https://github.com/cassmbautista/csc110-example-sprout/tree/main/sprout-steered *(not pushed yet, see section 6)*
 
 ## 1. Overview
 Sprout is a Java Swing desktop app for someone with lots of houseplants who keeps forgetting which ones need water.
