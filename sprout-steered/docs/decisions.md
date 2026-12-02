@@ -92,3 +92,82 @@ so the newest *logged* event is on top. It isn't sorted by day. The Day column s
 Deleting from the history removes the selected `CareEvent` object, not a row number, so the reversed order can't
 delete the wrong event.
 **Other options:** Logged order (oldest first); sorted by day (needs a sort).
+
+## D14: Care events live inside their Plant, with no link back
+**Decided:** Each `Plant` has its own `ArrayList<CareEvent>`. A `CareEvent` holds only type, day, and note. It has no
+reference to its plant.
+**Why:** A plant's history goes wherever the plant goes, so deleting a plant deletes its events automatically. Nothing
+needs to go from event to plant: saving loops plant by plant, loading finds the plant by name first, and deleting
+an event passes both objects (`deleteCareEvent(plant, event)`).
+**Other options:** One big event list in the manager, with each event pointing to its plant (deletes would have to
+hunt down matching events); a two-way link (two things to keep in sync).
+
+## D15: The manager checks every rule and returns an error message
+**Decided:** Every add/edit/delete/log method in the manager returns a `String`. `""` means it worked; anything else is
+the message the UI shows. The UI checks with `message.isEmpty()`, never `== ""`. Valid care types are constants on
+`CareEvent`, but the manager does the checking. Rooms don't keep a list of their plants. To find a room's plants,
+the manager loops over all plants.
+**Why:** (Student liked this because it's testable.) One place for rules and messages, and it only uses return
+values. The type check matters even with a dropdown, because the loader reads hand-edited files (D8). One-way
+Room links for the same reason as D3: two copies can disagree.
+**Other options:** Throw exceptions (the usual professional way, but needs try/catch); return `boolean` (loses the reason).
+
+## D16: The UI hands objects to the manager, not names or row numbers
+**Decided:** After the user picks a room, plant, or care event, the UI passes that *object* to the manager, which compares
+with `==` (same object). Looking things up by name happens only in search and when the loader reconnects lines.
+Because the plant table can be filtered, the window keeps the list it is currently showing and uses `shownPlants.get(row)`.
+**Why:** (Student's rule, an extension of D13.) Names can change and row numbers shift when filtering. The object
+itself is always the right one.
+**Other options:** Look up by name every time; use the row number as an index into the manager's list (wrong when filtered).
+
+## D17: Model setters are plain; "the UI never calls them" is a written rule
+**Decided:** `Plant` and `Room` setters don't check anything. `Garden` validates first, then calls them. The UI never
+calls a model setter directly; it always goes through a `Garden` method.
+**Why:** A `void` setter can't say why it refused, so validating there would split the rules across two classes
+(breaks D15). Java can't enforce this in a default package, so it's a convention, written here and in the class
+design. Removing setters entirely would mean replacing objects on every edit, which breaks D16.
+**Other options:** Setters that validate what they can (blank, interval ≥ 1).
+
+## D18: Checks live in Garden, calculations live on the object
+**Decided:** Status, last watered, and days overdue are methods on `Plant` that take today as a parameter
+(`getStatus(int today)`). Status constants live on `Plant`.
+**Why:** (Student's reasoning.) A check can fail and needs a message, so it goes in Garden (D15). A calculation always
+gives an answer and only needs the plant's own data plus today, which can be handed in as a parameter.
+**Other options:** `garden.getStatus(plant)`.
+
+## D19: One save file, each line tagged by its type
+**Decided:** `data/sprout.txt`, written in this order: `DAY|n`, then `ROOM|name` lines (including empty rooms), then
+`PLANT|name|room|interval`, then `EVENT|plant|type|day|note`, with events in the order they were logged. Last
+watered, status, and days overdue are NOT saved. The loader reads top to bottom, so an EVENT before its PLANT, or
+with a day after DAY, is skipped and counted (D8).
+**Why:** (Student's list.) Empty rooms would vanish if they weren't saved. Logged order matters for the backwards
+history (D13). Calculated values could disagree with the saved data (D3).
+**Other options:** One file per class; saving calculated values.
+
+## D20: A damaged DAY line means start empty, and don't save over the damaged file
+**Decided:** DAY must be the first line and a whole number ≥ 1. If it isn't, the loader treats the file as damaged:
+the app starts empty on Day 1 and says "sprout.txt is damaged, starting fresh." After a damaged load, save-on-close is
+skipped; only clicking Save on purpose overwrites the file. (A *missing* file is different: start empty, and save on
+close as normal.)
+**Why:** Assuming Day 1 would quietly skip almost every event as a "future day", which is worse than a clear message.
+(Claude raised the second part:) without the skip, closing the app would write an empty file over the damaged one and
+erase what was left of the data.
+**Other options:** Assume Day 1 and keep loading; guess the day from the events; always save on close.
+
+## D21: Garden takes numbers as text and checks them with a loop, not try/catch
+**Decided:** Garden methods take number inputs as `String` (`addPlant(name, room, "7", "")`) and check them with
+`public static boolean isWholeNumber(String text)`: not empty, at most 9 characters, every character `0`–`9`. Only then
+call `Integer.parseInt`. `""` → false, `"-3"` → false (days and intervals are never negative), `"007"` → true (= 7).
+Tests: those three cases plus `"12a"` and `"99999999999"`.
+**Why:** (Student chose a loop they can explain over try/catch.) Taking text means "must be a whole number" is a normal
+Garden error message that can be tested (D15), and the loader passes file fields straight in. It's static because
+the loader also needs it for the DAY line before a Garden exists. Why it's *on Garden*: honestly, convenience. It isn't
+about plants. Garden and the loader both already use Garden, so it saves a file. 9 characters because the largest
+`int` is 2,147,483,647 (10 digits): every 9-digit number fits, so `parseInt` can't overflow.
+**Other options:** try/catch around `parseInt`; a separate small `InputCheck` class (more "pure", one more file).
+
+## D22: SproutFile reports what happened during a load
+**Decided:** `SproutFile` is an object. After `load()` returns the `Garden`, the window asks it `getSkippedCount()`,
+`getLoadMessage()`, and `isDamaged()`.
+**Why:** (Student's call.) Skipped lines are a fact about the file, not the garden. Garden never knows files exist.
+**Other options:** Garden stores the skipped count.

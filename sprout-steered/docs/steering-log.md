@@ -59,3 +59,33 @@ You'll use these in your write-up and slides. Template:
   worked out from the log, deleting a watering fixes the status automatically. When a list is shown in a different
   order than it's stored, pass the object itself, not the row number.
 - **Next:** `/class-design`, then `/ui-prototype`, then tag `plan-design-prototype`.
+
+## 2026-12-02 — Class design (grill-me style)
+- **Goal:** Write `docs/03-class-design.md`: which class owns what and why, not just a diagram.
+- **What I asked for:** `/class-design` run as a grilling, so I'd understand every ownership choice. Three rounds of
+  questions, then the design doc (Room, Plant, CareEvent, Garden, SproutFile, MainWindow + dialogs), D14–D22.
+- **How I steered / corrected Claude:**
+  - **Asked if CareEvent needs a link back to its Plant** once events live inside the plant's list. Claude checked
+    save, load, summaries, and delete: nothing breaks, delete just passes both objects (D14).
+  - **Asked who rejects a care type like "Mist".** Constants go on CareEvent, but Garden does the check, and it
+    matters because the loader reads hand-edited files (D15).
+  - **Asked if returning `""` for success is normal.** Claude said honestly it isn't the pro way (exceptions are),
+    but it fits what I know. I learned to check with `isEmpty()`, never `== ""`.
+  - **Made my own rule: the UI hands Garden the object, not a name or row number** (extending D13). Names are only
+    looked up in search and the loader. Claude added the filtered-table case: use `shownPlants.get(row)` (D16).
+  - **Asked what actually stops the UI from calling `plant.setName("")`.** Answer: nothing, it's a written
+    convention (D17). Claude then made the list getters return copies, which enforces it for the lists.
+  - **Explained check vs. calculation myself:** status is a calculation on Plant with today passed in, not a check
+    in Garden (D18). Listed what to save and not save, including empty rooms and logged order (D19).
+  - **Asked three "what happens when" file questions** (EVENT before its PLANT, event day after DAY, bad DAY line).
+    I agreed starting fresh is better than silently losing history, and Claude caught that save-on-close would then
+    overwrite the damaged file with an empty one. I didn't see that (D20).
+  - **Chose a digit-checking loop over try/catch** and named the edge cases myself (`""` false because an empty
+    loop says yes, `"-3"` false, `"007"` true). Claude added the 10-digit overflow case and the 9-character limit (D21).
+  - **Pushed back on why `isWholeNumber` is on Garden.** I asked Claude to admit it's convenience rather than make up
+    a deep reason. D21 now says so.
+  - **Asked if the copied event list holds the same objects.** Yes, it's a shallow copy, which is why delete-by-`==` works.
+- **What I learned:** Put a rule in the class that has all the information to check it. Checks that can fail go in
+  the manager; calculations go on the object, with missing info passed as a parameter. One-way links can't disagree.
+  A shallow copy is a new list of the same objects. Never save values you can calculate.
+- **Next:** `/clear`, then `/ui-prototype`, then tag `plan-design-prototype`.

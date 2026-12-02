@@ -33,3 +33,7 @@ _Avoid_: lateness.
 
 **Most Overdue Plant**: The plant with the largest days overdue, shown in the summary. If no plant is overdue, the
 summary says so.
+
+**Garden**: The manager class. It owns the list of rooms, the list of plants, and today's day, and it checks every rule.
+The UI asks Garden to do things; it never changes a plant or room directly.
+_Avoid_: manager, collection, home.
