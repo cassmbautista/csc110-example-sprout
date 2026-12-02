@@ -201,12 +201,17 @@ and the line looks like it has the wrong number of fields.
   Delete Plant first asks "Delete Basil and its 2 care events?" (a `JOptionPane` confirm). That's UI only (D25).
   Layout, from the prototype: day bar on top, Rooms list on the left (with plant counts), plant table and filters in the middle,
   history on the right, summaries along the bottom.
-  Also keeps `shownRooms` (the same idea for the Rooms list). After every change it calls `refresh()`, which rebuilds
-  everything from Garden and keeps the same object selected. Every listener has a comment naming the Garden method it calls.
+  Also keeps `shownRooms` (the same idea for the Rooms list), `shownEvents` (History rows, filled by the backwards loop, D13),
+  and `filterRooms` (the Room filter's rooms; item 0 is "Any room", D27). After every change it calls `refresh()`, which
+  rebuilds everything from Garden (rooms → room filter → `garden.search` table → history → summary) and keeps the same
+  object selected. A `rebuildingFilter` flag stops the Room filter's own refill from calling `refresh()` again.
+  Search runs on Enter (D28). The Summary counts all plants, not just the filtered ones.
+  Every listener has a comment naming the Garden method it calls.
 - **The only `if`s allowed in UI classes (D26):** "did Garden return a message?", "was anything selected?",
   "was Cancel clicked?", "add or edit mode?", and display-only wording ("Never", "1 care event" vs "2 care events").
   Any `if` that checks the garden's data belongs in Garden.
-- **`PlantDialog`** (add/edit plant) and **`CareDialog`** (log care): collect text and pass it to Garden.
+- **`PlantDialog`** (add/edit plant) and **`CareDialog`** (log care: type dropdown from the `CareEvent` constants, Day box
+  starting at today, optional note → `garden.logCare`): collect text and pass it to Garden.
   Room add/rename can be simple `JOptionPane` input boxes.
 - UI classes never call model setters and never contain rules (D17).
 
@@ -233,6 +238,8 @@ and the line looks like it has the wrong number of fields.
 | Last watered = largest Water day (D3) | `Plant.getLastWatered` |
 | Status / days overdue | `Plant.getStatus(today)`, `Plant.getDaysOverdue(today)` |
 | Most overdue, first wins a tie (D11) | `Garden.getMostOverduePlant` |
+| Summaries never double-count (each plant once per status, every event once by type) | `Garden.countByStatus` / `countEventsByType` |
+| Room filter keeps a renamed room, falls back to "Any room" if deleted (D27) | `MainWindow.refreshRoomFilter` (UI only) |
 | Bad file lines skipped and counted (D8) | `SproutFile.load` / `loadLine` (rejections come from Garden) |
 | Bad DAY line → start empty, don't save over it (D20) | `SproutFile.load` + `MainWindow` close handler |
 
@@ -255,4 +262,5 @@ Any non-empty message, a `null` lookup, a wrong field count, or an unknown first
 ## Tests planned (model only, 1–3 per rule)
 Name rules (blank / duplicate ignoring case / rename to own name allowed) · `isWholeNumber` (`""`, `"-3"`/`"12a"`/`"99999999999"`, `"007"`) ·
 care day future/zero rejected · `addPlant` with interval `"7 "` accepted (D24) · `addPlant` with last watered `"20"` on Day 12 adds no plant (D23) · last watered ignores an older log (test #10) · status Overdue/Due Today/OK and never watered ·
-delete room with plants rejected · delete newest Water event recalculates status · most overdue tie · save → load round trip.
+delete room with plants rejected · delete newest Water event recalculates status · most overdue tie ·
+summaries never double-count (a plant with 3 Water events counts once per status; every event counts by type) · save → load round trip.

@@ -34,11 +34,11 @@
 ### Must (needed for requirements)
 - [x] **F1 Rooms:** add, rename, delete (blocked if it has plants)
 - [x] **F2 Plants:** add (with the optional last-watered box), edit name/room/interval, delete (also deletes its care events)
-- [ ] **F3 Care events:** log Water/Fertilize/Repot with a day and an optional note; delete one; **history panel** for the selected plant
+- [x] **F3 Care events:** log Water/Fertilize/Repot with a day and an optional note; delete one; **history panel** for the selected plant
 - [x] **F4 Day counter:** "Today is Day N" plus a Next Day button
 - [x] **F5 Status:** Overdue / Due Today / OK column in the plant table
-- [ ] **F6 Search + filters:** name search, room filter, status filter
-- [ ] **F7 Summaries:** count per status, plants per room, events by type, most overdue plant + days overdue
+- [x] **F6 Search + filters:** name search, room filter, status filter
+- [x] **F7 Summaries:** count per status, plants per room, events by type, most overdue plant + days overdue
 - [ ] **F8 Save/load:** `data/sprout.txt`, `|`-separated, Save button + save on close, bad lines skipped and counted
 - [ ] **F9 Sample data file** designed for the demo story
 
@@ -58,8 +58,8 @@ Models and rules come first (tested), then UI, then save/load. Every step ends w
 | Wed Dec 2 | Plan (this doc), `/class-design`, quick `/ui-prototype` → tag `plan-design-prototype` | ☐ |
 | Thu Dec 3 | **Model:** Room, Plant, CareEvent, manager class: add/edit/delete, all validation, status, last watered, day counter. Tests for the rules. *(Done Dec 2: also search + summaries; 17 model tests green.)* | ☑ |
 | Fri Dec 4 | **UI 1:** main window: day counter + Next Day, plant table with Status, add/edit/delete rooms and plants, error pop-ups *(Done Dec 2: MainWindow + PlantDialog; sample data hard-coded in Main until F8.)* | ☑ |
-| Sat Dec 5 | **UI 2:** log care + history panel + delete care event; search + room/status filters | ☐ |
-| Sun Dec 6 | **Summaries** (incl. most overdue) + **save/load** + sample data file. Save/load round-trip test. | ☐ |
+| Sat Dec 5 | **UI 2:** log care + history panel + delete care event; search + room/status filters *(Done Dec 2: CareDialog, History, filters, and also the Summary bar from Sun Dec 6; no-double-count test added.)* | ☑ |
+| Sun Dec 6 | ~~**Summaries** (incl. most overdue)~~ *(done early in UI 2)* + **save/load** + sample data file. Save/load round-trip test. | ☐ |
 | Mon Dec 7 | **Feature freeze.** Fresh-download test (`git clone` into a new folder → `bash run.sh`). Should items only if everything works. | ☐ |
 | Tue Dec 8 | Bug fixes, `/final-writeup` (concept map + write-up), `/demo-prep` slides, demo practice ×2 | ☐ |
 | Wed Dec 9 | Final push + tag `final` **before class**, then demo | ☐ |

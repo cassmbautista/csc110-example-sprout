@@ -1,6 +1,6 @@
-// The main Sprout window: day bar on top, Rooms list on the left, plant table in the middle.
-// It only shows things and passes clicks to Garden. Garden checks every rule (D15, D17, D26).
-// History, filters, summaries, and Save come later; grey labels show where they will go.
+// The main Sprout window: day bar on top, Rooms list on the left, filters + plant table in the middle,
+// the selected plant's History on the right, and the Summary along the bottom.
+// It only shows things and passes clicks to Garden. Garden checks every rule (D15, D17, D26). Save comes later.
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -17,36 +18,57 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 // BEYOND CSC110: "extends JFrame" means MainWindow IS a window and gets all of JFrame's methods (inheritance).
 public class MainWindow extends JFrame {
     private static final String[] COLUMNS = {"Name", "Room", "Every N days", "Last watered", "Status", "Days overdue"};
+    private static final String[] HISTORY_COLUMNS = {"Day", "Type", "Note"};
+    private static final String ANY_ROOM = "Any room";
+    private static final String ANY_STATUS = "Any status";
 
     private Garden garden;
-    private ArrayList<Room> shownRooms;   // line i of the Rooms list is shownRooms.get(i)
-    private ArrayList<Plant> shownPlants; // row i of the table is shownPlants.get(i) (D16)
+    private ArrayList<Room> shownRooms;       // line i of the Rooms list is shownRooms.get(i)
+    private ArrayList<Plant> shownPlants;     // row i of the table is shownPlants.get(i) (D16)
+    private ArrayList<CareEvent> shownEvents; // row i of the History table is shownEvents.get(i) (D13)
+    private ArrayList<Room> filterRooms;      // Room filter item i is filterRooms.get(i - 1); item 0 is "Any room"
+    private boolean rebuildingFilter;         // true while refresh() refills the Room filter (see filtersChanged)
 
     private JLabel dayLabel;
     private DefaultListModel<String> roomListModel;
     private JList<String> roomList;
+    private JTextField searchField;
+    private JComboBox<String> roomFilterBox;
+    private JComboBox<String> statusFilterBox;
     private DefaultTableModel plantTableModel;
     private JTable plantTable;
+    private JPanel historyPanel;
+    private TitledBorder historyBorder;
+    private DefaultTableModel historyTableModel;
+    private JTable historyTable;
+    private JLabel statusSummaryLabel;
+    private JLabel typeSummaryLabel;
+    private JLabel mostOverdueLabel;
 
     public MainWindow(Garden garden) {
         this.garden = garden;
         shownRooms = new ArrayList<Room>();
         shownPlants = new ArrayList<Plant>();
+        shownEvents = new ArrayList<CareEvent>();
+        filterRooms = new ArrayList<Room>();
+        rebuildingFilter = false;
         setTitle("Sprout");
         setLayout(new BorderLayout(8, 8));
         add(buildDayBar(), BorderLayout.NORTH);
         add(buildRoomsPanel(), BorderLayout.WEST);
         add(buildPlantsPanel(), BorderLayout.CENTER);
         add(buildHistoryPanel(), BorderLayout.EAST);
-        add(placeholder("Summary: status counts, events by type, most overdue plant (coming later)"), BorderLayout.SOUTH);
+        add(buildSummaryPanel(), BorderLayout.SOUTH);
         refresh();
-        setSize(1100, 550);
+        setSize(1150, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
     }
@@ -62,7 +84,7 @@ public class MainWindow extends JFrame {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         bar.add(dayLabel);
         bar.add(nextDayButton);
-        bar.add(placeholder("Save button (coming later)"));
+        bar.add(placeholder("Save button (coming in F8)"));
         return bar;
     }
 
@@ -97,12 +119,44 @@ public class MainWindow extends JFrame {
         plantTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         // BEYOND CSC110: removing the cell editor makes the table read-only. Changes go through Edit Plant.
         plantTable.setDefaultEditor(Object.class, null);
+        // BEYOND CSC110: a selection listener runs whenever a different row is picked.
+        // Picking a plant row -> refreshHistory() -> reads plant.getCareEvents() (no Garden change)
+        plantTable.getSelectionModel().addListSelectionListener(e -> refreshHistory());
         JPanel panel = new JPanel(new BorderLayout(4, 4));
         panel.setBorder(BorderFactory.createTitledBorder("Plants"));
-        panel.add(placeholder("Search box, Room filter, Status filter (coming in UI 2)"), BorderLayout.NORTH);
+        panel.add(buildFilterBar(), BorderLayout.NORTH);
         panel.add(new JScrollPane(plantTable), BorderLayout.CENTER);
         panel.add(buildPlantButtons(), BorderLayout.SOUTH);
         return panel;
+    }
+
+    private JPanel buildFilterBar() {
+        searchField = new JTextField(12);
+        roomFilterBox = new JComboBox<String>(); // filled in by refreshRoomFilter()
+        statusFilterBox = new JComboBox<String>();
+        statusFilterBox.addItem(ANY_STATUS);
+        statusFilterBox.addItem(Plant.OVERDUE);
+        statusFilterBox.addItem(Plant.DUE_TODAY);
+        statusFilterBox.addItem(Plant.OK);
+        // Enter in the Search box -> filtersChanged() -> refresh() -> garden.search(text, room, status)
+        searchField.addActionListener(e -> filtersChanged());
+        // Room filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
+        roomFilterBox.addActionListener(e -> filtersChanged());
+        // Status filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
+        statusFilterBox.addActionListener(e -> filtersChanged());
+        // Two rows on purpose: in one FlowLayout row the Status dropdown wrapped out of sight at the default size.
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        searchRow.add(new JLabel("Search (press Enter):"));
+        searchRow.add(searchField);
+        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        filterRow.add(new JLabel("Room:"));
+        filterRow.add(roomFilterBox);
+        filterRow.add(new JLabel("Status:"));
+        filterRow.add(statusFilterBox);
+        JPanel bar = new JPanel(new GridLayout(2, 1)); // 2 rows, 1 column
+        bar.add(searchRow);
+        bar.add(filterRow);
+        return bar;
     }
 
     private JPanel buildPlantButtons() {
@@ -123,10 +177,37 @@ public class MainWindow extends JFrame {
     }
 
     private JPanel buildHistoryPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(BorderFactory.createTitledBorder("History"));
-        panel.add(placeholder("Coming in UI 2"), BorderLayout.NORTH);
-        panel.setPreferredSize(new Dimension(220, 0));
+        historyTableModel = new DefaultTableModel(HISTORY_COLUMNS, 0);
+        historyTable = new JTable(historyTableModel);
+        historyTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        historyTable.setDefaultEditor(Object.class, null); // read-only, like the plant table
+        JButton logButton = new JButton("Log Care");
+        JButton deleteButton = new JButton("Delete Event");
+        // Log Care button -> logCareClicked() -> CareDialog -> garden.logCare(plant, type, dayText, note)
+        logButton.addActionListener(e -> logCareClicked());
+        // Delete Event button -> deleteEventClicked() -> garden.deleteCareEvent(plant, event)
+        deleteButton.addActionListener(e -> deleteEventClicked());
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        buttons.add(logButton);
+        buttons.add(deleteButton);
+        historyBorder = BorderFactory.createTitledBorder("History");
+        historyPanel = new JPanel(new BorderLayout(4, 4));
+        historyPanel.setBorder(historyBorder);
+        historyPanel.add(new JScrollPane(historyTable), BorderLayout.CENTER);
+        historyPanel.add(buttons, BorderLayout.SOUTH);
+        historyPanel.setPreferredSize(new Dimension(270, 0));
+        return historyPanel;
+    }
+
+    private JPanel buildSummaryPanel() {
+        statusSummaryLabel = new JLabel();
+        typeSummaryLabel = new JLabel();
+        mostOverdueLabel = new JLabel();
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 30, 4));
+        panel.setBorder(BorderFactory.createTitledBorder("Summary"));
+        panel.add(statusSummaryLabel);
+        panel.add(typeSummaryLabel);
+        panel.add(mostOverdueLabel);
         return panel;
     }
 
@@ -140,10 +221,14 @@ public class MainWindow extends JFrame {
     // ---------- Showing the garden ----------
 
     // Redraws everything from Garden. Called after every change.
+    // Order matters: the Room filter must be rebuilt before the table uses it to search.
     private void refresh() {
         dayLabel.setText("Today is Day " + garden.getToday());
         refreshRooms();
+        refreshRoomFilter();
         refreshPlants();
+        refreshHistory();
+        refreshSummary();
     }
 
     // Rebuilds the Rooms list as "Kitchen (2)" and keeps the same room selected.
@@ -157,10 +242,30 @@ public class MainWindow extends JFrame {
         selectRoom(selected);
     }
 
-    // Rebuilds the table, one row per plant, and keeps the same plant selected.
+    // Rebuilds the Room filter from Garden and keeps the same Room OBJECT picked (D16):
+    // - a renamed room is the same object, so it stays picked and shows its new name;
+    // - a deleted room isn't in Garden's list anymore, so nothing matches and it falls back to "Any room".
+    private void refreshRoomFilter() {
+        Room picked = roomFilterChoice(); // read it BEFORE filterRooms is replaced
+        filterRooms = garden.getRooms();
+        rebuildingFilter = true;
+        roomFilterBox.removeAllItems();
+        roomFilterBox.addItem(ANY_ROOM);
+        int pickIndex = 0; // "Any room" unless the picked room is found below
+        for (int i = 0; i < filterRooms.size(); i++) {
+            roomFilterBox.addItem(filterRooms.get(i).getName());
+            if (filterRooms.get(i) == picked) {
+                pickIndex = i + 1; // +1 because item 0 is "Any room"
+            }
+        }
+        roomFilterBox.setSelectedIndex(pickIndex);
+        rebuildingFilter = false;
+    }
+
+    // Rebuilds the table from garden.search (all three filters at once) and keeps the same plant selected.
     private void refreshPlants() {
         Plant selected = selectedPlant();
-        shownPlants = garden.getPlants();
+        shownPlants = garden.search(searchField.getText(), roomFilterChoice(), statusFilterChoice());
         plantTableModel.setRowCount(0);
         int today = garden.getToday();
         for (Plant plant : shownPlants) {
@@ -189,7 +294,52 @@ public class MainWindow extends JFrame {
         return "" + days;
     }
 
-    // Display only: "1 care event" but "2 care events".
+    // Shows the selected plant's care events. The backwards loop puts the newest LOGGED event on top (D13).
+    // shownEvents keeps the same order as the rows, so a row can be turned back into its CareEvent object.
+    private void refreshHistory() {
+        Plant plant = selectedPlant();
+        shownEvents = new ArrayList<CareEvent>();
+        historyTableModel.setRowCount(0);
+        if (plant == null) {
+            setHistoryTitle("History (select a plant)");
+            return;
+        }
+        setHistoryTitle("History: " + plant.getName());
+        ArrayList<CareEvent> events = plant.getCareEvents();
+        for (int i = events.size() - 1; i >= 0; i--) {
+            CareEvent event = events.get(i);
+            shownEvents.add(event);
+            String[] row = {"" + event.getDay(), event.getType(), event.getNote()};
+            historyTableModel.addRow(row);
+        }
+    }
+
+    private void setHistoryTitle(String title) {
+        historyBorder.setTitle(title);
+        historyPanel.repaint(); // BEYOND CSC110: repaint() tells Swing to redraw, so the new title shows
+    }
+
+    // Every number comes from Garden. The summary counts ALL plants, not just the filtered ones.
+    private void refreshSummary() {
+        statusSummaryLabel.setText("Overdue: " + garden.countByStatus(Plant.OVERDUE)
+                + "    Due Today: " + garden.countByStatus(Plant.DUE_TODAY)
+                + "    OK: " + garden.countByStatus(Plant.OK));
+        typeSummaryLabel.setText("Water: " + garden.countEventsByType(CareEvent.WATER)
+                + "    Fertilize: " + garden.countEventsByType(CareEvent.FERTILIZE)
+                + "    Repot: " + garden.countEventsByType(CareEvent.REPOT));
+        mostOverdueLabel.setText("Most overdue: " + mostOverdueText());
+    }
+
+    // Display only: Garden returns null when nothing is overdue.
+    private String mostOverdueText() {
+        Plant most = garden.getMostOverduePlant();
+        if (most == null) {
+            return "No plants overdue";
+        }
+        return most.getName() + " (" + countText(most.getDaysOverdue(garden.getToday()), "day") + " overdue)";
+    }
+
+    // Display only: "1 care event" / "2 care events", "1 day" / "2 days".
     private String countText(int count, String word) {
         if (count == 1) {
             return count + " " + word;
@@ -231,6 +381,34 @@ public class MainWindow extends JFrame {
                 plantTable.setRowSelectionInterval(i, i);
             }
         }
+    }
+
+    // The selected CareEvent object in the History table, or null if no row is selected.
+    private CareEvent selectedEvent() {
+        int row = historyTable.getSelectedRow();
+        if (row == -1) {
+            return null;
+        }
+        return shownEvents.get(row);
+    }
+
+    // The Room picked in the Room filter, or null for "Any room" (index 0) or an empty box (-1).
+    // null is exactly what garden.search expects for "any room".
+    private Room roomFilterChoice() {
+        int index = roomFilterBox.getSelectedIndex();
+        if (index <= 0) {
+            return null;
+        }
+        return filterRooms.get(index - 1);
+    }
+
+    // The status picked in the Status filter, or "" for "Any status" (what garden.search expects).
+    private String statusFilterChoice() {
+        int index = statusFilterBox.getSelectedIndex();
+        if (index <= 0) {
+            return "";
+        }
+        return statusFilterBox.getItemAt(index);
     }
 
     // ---------- Messages ----------
@@ -329,5 +507,39 @@ public class MainWindow extends JFrame {
             garden.deletePlant(plant);
             refresh();
         }
+    }
+
+    // Any filter changed, so redraw. Swing also "changes" the Room filter while refreshRoomFilter refills it;
+    // rebuildingFilter skips those, otherwise refresh() would call itself over and over.
+    private void filtersChanged() {
+        if (rebuildingFilter) {
+            return;
+        }
+        refresh();
+    }
+
+    private void logCareClicked() {
+        Plant plant = selectedPlant();
+        if (plant == null) {
+            showError("Pick a plant first.");
+            return;
+        }
+        CareDialog dialog = new CareDialog(this, garden, plant);
+        dialog.setVisible(true); // waits here until the form closes
+        if (dialog.wasSaved()) {
+            refresh(); // the new event shows at the top of the History (D13)
+        }
+    }
+
+    // Deletes the selected CareEvent OBJECT, not a row number, so the backwards order can't delete the wrong one (D13).
+    private void deleteEventClicked() {
+        Plant plant = selectedPlant();
+        CareEvent event = selectedEvent();
+        if (plant == null || event == null) {
+            showError("Pick a care event in the History first.");
+            return;
+        }
+        garden.deleteCareEvent(plant, event);
+        refresh();
     }
 }

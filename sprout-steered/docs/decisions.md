@@ -204,3 +204,20 @@ Every Swing listener has a comment naming the Garden method it ends up calling.
 listener comments let you trace a button click to the model during the demo.
 **Other options:** Let the UI check some things early (e.g. disable Add Plant when there are no rooms). That's friendlier,
 but it makes a second copy of a rule that tests can't reach.
+
+## D27: The Room filter remembers a Room object; a deleted room falls back to "Any room"
+**Decided:** `MainWindow` keeps its own `filterRooms` list for the Room filter dropdown. On every `refresh()` it reads the
+picked Room *object* first, rebuilds the dropdown from `garden.getRooms()`, and re-picks that object with `==`. A renamed
+room is the same object, so the filter stays on it and shows the new name ("Kitchen" → "Galley"). A deleted room isn't in
+Garden's list anymore, so nothing matches and the filter goes back to "Any room". It never points at a deleted room.
+**Why:** (Student's question while building UI 2.) This is D16 again: hold objects, not names or positions. Keeping the
+picked room by its *name* would lose it on a rename. Keeping it by *position* would jump to the wrong room after a delete.
+The list is separate from `shownRooms` because `refreshRooms()` replaces `shownRooms` before the filter is rebuilt.
+**Other options:** Reset the filter to "Any room" on every change (simpler, but annoying); store the room's name (breaks on rename).
+
+## D28: Search runs when you press Enter, not on every keystroke
+**Decided:** The Search box filters when Enter is pressed (or when either dropdown changes). The prototype filtered on
+every keystroke.
+**Why:** Live typing in Swing needs a `DocumentListener`, which is an anonymous class with three methods. That's a lot
+of beyond-CSC110 code to explain for a small gain. Enter uses the same one-line listener as the buttons.
+**Other options:** Live search with a `DocumentListener` (a Could item if there's time); a separate Search button.

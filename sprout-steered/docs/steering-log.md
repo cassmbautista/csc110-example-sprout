@@ -166,3 +166,32 @@ You'll use these in your write-up and slides. Template:
   so renaming or moving it doesn't lose it. `trim()` only removes spaces at the ends and `toUpperCase()` would invent a
   wrong name. The real name only exists in the Room object, so the message has to get it from there.
 - **Next:** `/clear`, then `/build-feature` UI 2 (log care + history panel + delete event; search + room/status filters).
+
+## 2026-12-02 — UI 2: History, Log Care, filters, Summary
+- **Goal:** Replace UI 1's placeholders: History panel for the selected plant (newest logged on top, D13), Log Care with a
+  new `CareDialog` (day starts at today), Delete Event by object, Search + Room + Status filters through `Garden.search`,
+  and the Summary bar (status counts, events by type, most overdue + "1 day"/"2 days"). Garden already had the methods.
+- **What I asked for:** A plan first. Same rules as UI 1: a comment on every listener naming its Garden method, and no
+  data rules in the UI. Everything stays in `MainWindow` with section headers (not a separate HistoryPanel). A plant
+  hidden by a filter clears the History.
+- **How I steered / corrected Claude:**
+  - **Redirected the one new test to the real requirement:** summaries must never double-count. The test checks that a
+    plant with three Water events counts once in `countByStatus`, while `countEventsByType` counts every event. Claude
+    proved it can fail by briefly making `countByStatus` count per event (`expected <1> but was <4>`), then restored it.
+  - **Asked two room-filter edge cases before accepting the design:** (a) rename the filtered room, (b) delete it. The
+    answer became D27: the filter remembers the Room *object*, so a rename keeps it and a delete falls back to "Any room".
+  - **Tested the real app with the same scratch click-driver** as UI 1. Everything on Claude's try-it list passed, plus
+    an extra check of my own: logging an older Water (Day 9) kept Basil's last watered at Day 11. Deleting the top history
+    row deleted the newest event, "po" + Kitchen + Overdue showed only Pothos, Kitchen→Galley kept the filter, deleting
+    an empty Porch fell back to Any room, and Next Day moved most overdue 2 → 3 → 5 days.
+  - **Found a layout bug myself in the painted screenshot:** the Status dropdown was missing at the default window size
+    (the one-row FlowLayout wrapped it out of sight). Claude split the filters into two rows. I re-ran it and it shows.
+  - **Asked for a simpler explanation of the `rebuildingFilter` flag** and whether a no-flag way exists. The only one
+    was a Filter button, so I kept the flag ("do not disturb" sign) because instant filtering is better for the demo.
+  - Accepted search-on-Enter instead of live typing (D28).
+- **What I learned:** The History is filled backwards, so row 0 is the *last* event in the list. Deleting by row number
+  would delete the oldest event instead of the newest, and `shownEvents` turns the row back into the real object. A test
+  only proves something if breaking the code makes it fail. Tests also can't see the screen: the missing dropdown only
+  showed up in the painted window. 21/21 tests.
+- **Next:** `/clear`, then `/build-feature` F8 save/load (`SproutFile`, Save button + save on close, round-trip test) and
+  F9 sample data file.

@@ -162,6 +162,28 @@ public class GardenTest {
         assertSame(basil, garden.getMostOverduePlant());
     }
 
+    // Summaries must never double-count: a plant counts once per status no matter how many
+    // events it has, but every single event counts in the events-by-type totals.
+    @Test
+    void summariesCountEachPlantOnceAndEveryEvent() {
+        Garden garden = makeGarden();
+        Room kitchen = garden.getRooms().get(0);
+        garden.addPlant("Pothos", kitchen, "3", "5");   // Water on Day 5...
+        Plant pothos = garden.getPlants().get(0);
+        garden.logCare(pothos, CareEvent.WATER, "8", "");
+        garden.logCare(pothos, CareEvent.WATER, "11", "");   // ...and 8 and 11: due 14, so OK
+        garden.logCare(pothos, CareEvent.FERTILIZE, "9", "");
+        garden.addPlant("Basil", kitchen, "1", "10");   // due 11: Overdue
+        garden.addPlant("Fern", kitchen, "3", "");      // never watered: Due Today
+
+        assertEquals(1, garden.countByStatus(Plant.OK));        // Pothos once, not 3 times
+        assertEquals(1, garden.countByStatus(Plant.OVERDUE));
+        assertEquals(1, garden.countByStatus(Plant.DUE_TODAY));
+        assertEquals(4, garden.countEventsByType(CareEvent.WATER)); // 3 for Pothos + 1 for Basil
+        assertEquals(1, garden.countEventsByType(CareEvent.FERTILIZE));
+        assertEquals(0, garden.countEventsByType(CareEvent.REPOT));
+    }
+
     @Test
     void searchAppliesNameRoomAndStatusAtOnce() {
         Garden garden = makeGarden();
