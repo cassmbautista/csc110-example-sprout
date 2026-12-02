@@ -72,6 +72,17 @@ public class GardenTest {
         assertEquals("KITCHEN", kitchen.getName());
     }
 
+    // "Any room" is the Room filter's own option, so a room can't take that name, on add or rename (D30).
+    @Test
+    void roomCannotBeNamedAnyRoom() {
+        Garden garden = makeGarden();
+        Room kitchen = garden.getRooms().get(0);
+        assertNotEquals("", garden.addRoom("any ROOM "));
+        assertNotEquals("", garden.renameRoom(kitchen, "Any room"));
+        assertEquals(2, garden.getRooms().size());
+        assertEquals("Kitchen", kitchen.getName());
+    }
+
     // ---------- Whole-number check (D21) ----------
 
     @Test
@@ -99,6 +110,17 @@ public class GardenTest {
         Room kitchen = garden.getRooms().get(0);
         assertEquals("", garden.addPlant("Ivy", kitchen, "7 ", ""));
         assertEquals(1, garden.getPlants().size());
+    }
+
+    // Water interval is 1..365 (D31). 365 is the edge and is allowed.
+    @Test
+    void intervalOver365IsRejected() {
+        Garden garden = makeGarden();
+        Room kitchen = garden.getRooms().get(0);
+        assertNotEquals("", garden.addPlant("Aloe", kitchen, "999999999", ""));
+        assertNotEquals("", garden.addPlant("Aloe", kitchen, "366", ""));
+        assertEquals(0, garden.getPlants().size());
+        assertEquals("", garden.addPlant("Aloe", kitchen, "365", ""));
     }
 
     @Test

@@ -232,3 +232,16 @@ data. A window that refuses to close because the disk is read-only would be a tr
 **Other options:** Keep skipping save-on-close for the whole session; count blank lines as skipped; block closing on a failed save.
 **Added (student, after testing):** the skipped-lines message ends with "It/They will be removed the next time you save.",
 because saving rewrites the file from the Garden and skipped lines would otherwise disappear without warning.
+
+## D30: No room may be named "Any room"
+**Decided:** `Garden.addRoom` and `renameRoom` reject "Any room" (ignoring capitals and spaces). The text lives once in
+`Garden.ANY_ROOM`, and `MainWindow` uses that same constant for the Room filter's first item.
+**Why:** (Student found it testing bad input.) A room with that name showed up twice in the Room filter, and you couldn't
+tell which one was the real room. It's a data rule, so it lives in Garden and has a test (D26). That also covers loading.
+**Other options:** Rename the filter option to something users are unlikely to type (could still clash); check only in the UI (not testable).
+
+## D31: Water interval is 1 to 365 days
+**Decided:** `checkPlant` rejects intervals over `Garden.MAX_WATER_INTERVAL` (365), on Add and Edit. 365 itself is allowed.
+**Why:** (Student found 999999999 was accepted, and suggested 365.) No houseplant goes more than a year between waterings,
+and a huge number makes due-day math meaningless.
+**Other options:** No limit (current bug); a smaller limit like 60 (could block real slow-water plants).

@@ -29,7 +29,6 @@ import javax.swing.table.DefaultTableModel;
 public class MainWindow extends JFrame {
     private static final String[] COLUMNS = {"Name", "Room", "Every N days", "Last watered", "Status", "Days overdue"};
     private static final String[] HISTORY_COLUMNS = {"Day", "Type", "Note"};
-    private static final String ANY_ROOM = "Any room";
     private static final String ANY_STATUS = "Any status";
 
     private Garden garden;
@@ -266,7 +265,7 @@ public class MainWindow extends JFrame {
         filterRooms = garden.getRooms();
         rebuildingFilter = true;
         roomFilterBox.removeAllItems();
-        roomFilterBox.addItem(ANY_ROOM);
+        roomFilterBox.addItem(Garden.ANY_ROOM);
         int pickIndex = 0; // "Any room" unless the picked room is found below
         for (int i = 0; i < filterRooms.size(); i++) {
             roomFilterBox.addItem(filterRooms.get(i).getName());

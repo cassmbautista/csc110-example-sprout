@@ -4,6 +4,11 @@
 import java.util.ArrayList;
 
 public class Garden {
+    // The Room filter's "no filter" option, so no real room may use this name (D30).
+    public static final String ANY_ROOM = "Any room";
+    // Longest allowed water interval, in days (D31).
+    public static final int MAX_WATER_INTERVAL = 365;
+
     private ArrayList<Room> rooms;
     private ArrayList<Plant> plants;
     private int today;
@@ -57,7 +62,7 @@ public class Garden {
     // ---------- Rooms ----------
 
     public String addRoom(String name) {
-        String problem = checkName(name);
+        String problem = checkRoomName(name);
         if (!problem.equals("")) {
             return problem;
         }
@@ -71,7 +76,7 @@ public class Garden {
 
     // Same name rules as addRoom, but the room itself is skipped in the duplicate check (D12).
     public String renameRoom(Room room, String newName) {
-        String problem = checkName(newName);
+        String problem = checkRoomName(newName);
         if (!problem.equals("")) {
             return problem;
         }
@@ -284,6 +289,18 @@ public class Garden {
         return "";
     }
 
+    // Plant names follow checkName; room names also can't be the filter's "Any room" (D30).
+    private String checkRoomName(String name) {
+        String problem = checkName(name);
+        if (!problem.equals("")) {
+            return problem;
+        }
+        if (sameName(name, ANY_ROOM)) {
+            return "\"" + ANY_ROOM + "\" is used by the Room filter. Pick a different room name.";
+        }
+        return "";
+    }
+
     // Text must be a whole number of 1 or more. Trims first, so "7 " is OK (D24),
     // then uses the strict isWholeNumber. "abc" and "0" get the same message.
     private String checkWholeNumber(String text, String label) {
@@ -330,6 +347,13 @@ public class Garden {
                 return message;
             }
         }
-        return checkWholeNumber(intervalText, "Water interval");
+        problem = checkWholeNumber(intervalText, "Water interval");
+        if (!problem.equals("")) {
+            return problem;
+        }
+        if (Integer.parseInt(intervalText.trim()) > MAX_WATER_INTERVAL) {
+            return "Water interval can't be more than " + MAX_WATER_INTERVAL + " days.";
+        }
+        return "";
     }
 }

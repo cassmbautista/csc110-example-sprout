@@ -223,3 +223,23 @@ You'll use these in your write-up and slides. Template:
   (1 + 2 = "3 lines were skipped"). `split("\\|", -1)` keeps an empty note. Save writes from the objects, not the old
   file. 24/24 tests.
 - **Next:** `/clear`, then the Dec 7 fresh-clone test (`git clone` into a new folder → `bash run.sh`), then Should items.
+
+## 2026-12-02 — Bad-input bugs: "Any room" room name, huge water interval (D30, D31)
+- **Goal:** Fix two bugs I found by trying bad input on purpose.
+- **What I asked for:** Explain first, then fix with one test each. I asked whether "Any room" is a Garden rule or a UI
+  thing, and suggested a max water interval of 365.
+- **How I steered / corrected Claude:**
+  - **Found both bugs myself:** a room named "Any room" showed up twice in the Room filter, and an interval of
+    999999999 was accepted.
+  - **Picked the limit:** 365 days max, with 365 itself allowed.
+  - **About the tests:** I did NOT write the two regression tests (`roomCannotBeNamedAnyRoom`,
+    `intervalOver365IsRejected`). My previous chat with Claude was cut off by the usage limit right after I asked about
+    these bugs. That session wrote the tests (and mentioned D30/D31) but never got to the fix or the decisions. This
+    session found them uncommitted, ran them to show they failed, reused them, and added D30/D31.
+  - **Checked it in the real app** with my click script: adding "any room" and renaming Kitchen to "Any Room" are both
+    blocked, the filter shows only one "Any room", 999999999 and 366 are rejected, and 365 is accepted.
+- **What I learned:** The "Any room" label comes from the UI, but the rule goes in Garden. Every name passes through
+  `addRoom`/`renameRoom` (and loading uses them too), and the rule can be tested there. The text is now one constant,
+  `Garden.ANY_ROOM`, so the label and the rule can't drift apart. The 365 max goes in `checkPlant` and not in
+  `checkWholeNumber`, because `checkWholeNumber` is also used for the care day, and days can go way past 365. 26/26 tests.
+- **Next:** `/clear`, then the Dec 7 fresh-clone test, then Should items.
