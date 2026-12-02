@@ -1,0 +1,21 @@
+DAY|12
+ROOM|Kitchen
+ROOM|Bedroom
+ROOM|Living Room
+PLANT|Pothos|Kitchen|3
+PLANT|Basil|Kitchen|2
+PLANT|Snake Plant|Bedroom|14
+PLANT|Fern|Bedroom|2
+PLANT|Peace Lily|Living Room|4
+PLANT|Spotted Begonia|Living Room|5
+PLANT|Cactus|Living Room|21
+EVENT|Pothos|Water|4|
+EVENT|Pothos|Fertilize|5|
+EVENT|Pothos|Water|7|leaves droopy
+EVENT|Basil|Water|11|
+EVENT|Snake Plant|Water|1|
+EVENT|Fern|Water|9|misted too
+EVENT|Peace Lily|Water|8|
+EVENT|Spotted Begonia|Water|9|
+EVENT|Cactus|Water|2|
+EVENT|Cactus|Repot|3|bigger pot

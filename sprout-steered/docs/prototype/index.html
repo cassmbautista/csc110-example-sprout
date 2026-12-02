@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!-- Sprout UI prototype: a throwaway, clickable rough draft. Not Java, not graded as code.
+     The JavaScript "Garden" functions copy the rules in docs/03-class-design.md so the manual test checklist can be clicked through. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprout (prototype)</title>
+<style>
+  body { font: 13px "Segoe UI", Helvetica, Arial, sans-serif; background: #8a9a8a; margin: 0; padding: 20px; }
+  .window { max-width: 1150px; margin: auto; background: #ececec; border: 1px solid #555; border-radius: 6px; box-shadow: 0 6px 20px #0006; }
+  .titlebar { background: linear-gradient(#dfe7df, #c4d0c4); padding: 6px 10px; border-bottom: 1px solid #999; border-radius: 6px 6px 0 0; font-weight: bold; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #ccc; }
+  .topbar .day { font-size: 16px; font-weight: bold; margin-right: auto; }
+  .main { display: grid; grid-template-columns: 190px 1fr 290px; gap: 8px; padding: 8px; }
+  fieldset { border: 1px solid #aaa; background: #f7f7f7; margin: 0; padding: 6px; min-height: 0; }
+  legend { font-weight: bold; padding: 0 4px; }
+  button { font: inherit; padding: 3px 10px; border: 1px solid #888; border-radius: 3px; background: linear-gradient(#fff, #ddd); cursor: pointer; }
+  button:active { background: #ccc; }
+  input, select { font: inherit; padding: 2px 4px; }
+  .list { background: #fff; border: 1px solid #aaa; height: 300px; overflow-y: auto; margin-bottom: 6px; }
+  .list div { padding: 3px 6px; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  th { background: #e0e0e0; border: 1px solid #aaa; text-align: left; padding: 3px 6px; font-weight: normal; }
+  td { border-bottom: 1px solid #eee; padding: 3px 6px; }
+  tr.row { cursor: pointer; }
+  .sel, tr.sel td { background: #3875d7 !important; color: #fff; }
+  .tablebox { height: 300px; overflow-y: auto; border: 1px solid #aaa; background: #fff; margin: 6px 0; }
+  .filters { display: flex; gap: 6px; align-items: center; }
+  .buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+  .summary { margin: 0 8px 8px; display: flex; gap: 30px; }
+  .summary b { display: inline-block; min-width: 20px; }
+  .hint { color: #555; font-style: italic; }
+  dialog { border: 1px solid #555; border-radius: 6px; padding: 0; box-shadow: 0 6px 20px #0006; background: #ececec; }
+  dialog .titlebar { border-radius: 6px 6px 0 0; }
+  dialog form { padding: 10px; display: grid; grid-template-columns: auto 200px; gap: 6px 8px; align-items: center; }
+  dialog .buttons { grid-column: 1 / 3; justify-content: flex-end; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">🌱 Sprout</div>
+  <div class="topbar">
+    <span class="day" id="dayLabel"></span>
+    <button onclick="nextDayClicked()">Next Day</button>
+    <button onclick="alert('Saved (not really — prototype). The real app writes data/sprout.txt.')">Save</button>
+  </div>
+
+  <div class="main">
+    <fieldset>
+      <legend>Rooms</legend>
+      <div class="list" id="roomList"></div>
+      <div class="buttons">
+        <button onclick="addRoomClicked()">Add</button>
+        <button onclick="renameRoomClicked()">Rename</button>
+        <button onclick="deleteRoomClicked()">Delete</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Plants</legend>
+      <div class="filters">
+        Search: <input id="searchBox" oninput="render()" size="14">
+        Room: <select id="roomFilter"></select>
+        Status: <select id="statusFilter" onchange="render()">
+          <option value="">Any status</option><option>Overdue</option><option>Due Today</option><option>OK</option>
+        </select>
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Name</th><th>Room</th><th>Every N days</th><th>Last watered</th><th>Status</th><th>Days overdue</th></tr></thead>
+          <tbody id="plantRows"></tbody>
+        </table>
+      </div>
+      <div class="buttons">
+        <button onclick="openPlantDialog(null)">Add Plant</button>
+        <button onclick="editPlantClicked()">Edit Plant</button>
+        <button onclick="deletePlantClicked()">Delete Plant</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend id="historyTitle">History</legend>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Day</th><th>Type</th><th>Note</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+      <div class="buttons">
+        <button onclick="logCareClicked()">Log Care</button>
+        <button onclick="deleteEventClicked()">Delete Event</button>
+      </div>
+    </fieldset>
+  </div>
+
+  <fieldset class="summary" id="summary"></fieldset>
+</div>
+
+<!-- Plant form (PlantDialog in Swing) -->
+<dialog id="plantDialog">
+  <div class="titlebar" id="plantDialogTitle">Add Plant</div>
+  <form onsubmit="return false">
+    Name: <input id="pName">
+    Room: <select id="pRoom"></select>
+    Water every (days): <input id="pInterval">
+    <span id="pLastLabel">Last watered on day:</span> <input id="pLast" placeholder="(optional)">
+    <div class="buttons"><button onclick="plantDialogOk()">OK</button><button onclick="plantDialog.close()">Cancel</button></div>
+  </form>
+</dialog>
+
+<!-- Care form (CareDialog in Swing) -->
+<dialog id="careDialog">
+  <div class="titlebar" id="careDialogTitle">Log Care</div>
+  <form onsubmit="return false">
+    Type: <select id="cType"><option>Water</option><option>Fertilize</option><option>Repot</option></select>
+    Day: <input id="cDay">
+    Note: <input id="cNote" placeholder="(optional)">
+    <div class="buttons"><button onclick="careDialogOk()">OK</button><button onclick="careDialog.close()">Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+// ===== "Garden" model: same rules and messages as docs/03-class-design.md. Change methods return "" or an error. =====
+const WATER = "Water", FERTILIZE = "Fertilize", REPOT = "Repot";
+const OVERDUE = "Overdue", DUE_TODAY = "Due Today", OK = "OK";
+const garden = { today: 1, rooms: [], plants: [] };
+
+function sameName(a, b) { return a.trim().toLowerCase() === b.trim().toLowerCase(); }
+function isWholeNumber(t) { return t.length > 0 && t.length <= 9 && /^[0-9]+$/.test(t); }
+function checkName(n) {
+  if (n.trim() === "") return "Name can't be blank.";
+  if (n.includes("|")) return "Name can't contain the | character.";
+  return "";
+}
+function checkWholeNumber(t, label) {   // trims first (D24); isWholeNumber itself stays strict
+  if (!isWholeNumber(t.trim()) || parseInt(t.trim(), 10) < 1) return label + " must be a whole number of 1 or more.";
+  return "";
+}
+function checkDay(t) {
+  const msg = checkWholeNumber(t, "Day");
+  if (msg !== "") return msg;
+  if (parseInt(t.trim(), 10) > garden.today) return "You can't log care for a future day (today is Day " + garden.today + ").";
+  return "";
+}
+
+// Plant calculations (Plant.getLastWatered / getStatus / getDaysOverdue)
+function getLastWatered(p) {
+  let max = 0;
+  for (const e of p.careEvents) if (e.type === WATER && e.day > max) max = e.day;
+  return max;
+}
+function getStatus(p) {
+  const last = getLastWatered(p);
+  if (last === 0) return DUE_TODAY;
+  const due = last + p.waterInterval;
+  if (garden.today > due) return OVERDUE;
+  if (garden.today === due) return DUE_TODAY;
+  return OK;
+}
+function getDaysOverdue(p) {
+  if (getStatus(p) !== OVERDUE) return 0;
+  return garden.today - (getLastWatered(p) + p.waterInterval);
+}
+
+function nextDay() { garden.today++; }
+function addRoom(name) {
+  const msg = checkName(name);
+  if (msg !== "") return msg;
+  for (const r of garden.rooms) if (sameName(r.name, name)) return 'A room named "' + r.name + '" already exists.';
+  garden.rooms.push({ name: name.trim() });
+  return "";
+}
+function renameRoom(room, newName) {
+  const msg = checkName(newName);
+  if (msg !== "") return msg;
+  for (const r of garden.rooms) if (r !== room && sameName(r.name, newName)) return 'A room named "' + r.name + '" already exists.';
+  room.name = newName.trim();
+  return "";
+}
+function deleteRoom(room) {
+  const count = countPlantsInRoom(room);
+  if (count === 1) return room.name + " still has 1 plant. Move or delete it first.";
+  if (count > 1) return room.name + " still has " + count + " plants. Move or delete them first.";
+  garden.rooms.splice(garden.rooms.indexOf(room), 1);
+  return "";
+}
+function addPlant(name, room, intervalText, lastWateredText) {
+  if (garden.rooms.length === 0 || room === null) return "Add a room before adding a plant.";
+  let msg = checkName(name);
+  if (msg !== "") return msg;
+  for (const p of garden.plants) {
+    if (sameName(p.name, name)) {
+      return 'A plant named "' + p.name + '" already exists. Try a different name, like "' + room.name + " " + p.name + '".';
+    }
+  }
+  msg = checkWholeNumber(intervalText, "Water interval");
+  if (msg !== "") return msg;
+  const hasLast = lastWateredText.trim() !== "";
+  if (hasLast) { msg = checkDay(lastWateredText); if (msg !== "") return msg; }  // check BEFORE adding (D23)
+  const plant = { name: name.trim(), room: room, waterInterval: parseInt(intervalText.trim(), 10), careEvents: [] };
+  garden.plants.push(plant);
+  if (hasLast) logCare(plant, WATER, lastWateredText, "");
+  return "";
+}
+function editPlant(plant, newName, newRoom, intervalText) {
+  let msg = checkName(newName);
+  if (msg !== "") return msg;
+  for (const p of garden.plants) if (p !== plant && sameName(p.name, newName)) return 'A plant named "' + p.name + '" already exists.';
+  msg = checkWholeNumber(intervalText, "Water interval");
+  if (msg !== "") return msg;
+  plant.name = newName.trim(); plant.room = newRoom; plant.waterInterval = parseInt(intervalText.trim(), 10);
+  return "";
+}
+function deletePlant(plant) { garden.plants.splice(garden.plants.indexOf(plant), 1); }
+function logCare(plant, type, dayText, note) {
+  if (type !== WATER && type !== FERTILIZE && type !== REPOT) return "Type must be Water, Fertilize, or Repot.";
+  const msg = checkDay(dayText);
+  if (msg !== "") return msg;
+  if (note.includes("|")) return "Note can't contain the | character.";
+  plant.careEvents.push({ type: type, day: parseInt(dayText.trim(), 10), note: note.trim() });
+  return "";
+}
+function deleteCareEvent(plant, event) { plant.careEvents.splice(plant.careEvents.indexOf(event), 1); }
+function search(text, roomFilter, statusFilter) {
+  const result = [];
+  for (const p of garden.plants) {
+    const nameOk = p.name.toLowerCase().includes(text.trim().toLowerCase());
+    const roomOk = roomFilter === null || p.room === roomFilter;
+    const statusOk = statusFilter === "" || getStatus(p) === statusFilter;
+    if (nameOk && roomOk && statusOk) result.push(p);
+  }
+  return result;
+}
+function countByStatus(s) { let c = 0; for (const p of garden.plants) if (getStatus(p) === s) c++; return c; }
+function countPlantsInRoom(r) { let c = 0; for (const p of garden.plants) if (p.room === r) c++; return c; }
+function countEventsByType(t) { let c = 0; for (const p of garden.plants) for (const e of p.careEvents) if (e.type === t) c++; return c; }
+function getMostOverduePlant() {
+  let best = null;
+  for (const p of garden.plants) {
+    if (getStatus(p) === OVERDUE && (best === null || getDaysOverdue(p) > getDaysOverdue(best))) best = p;
+  }
+  return best;
+}
+
+// ===== Sample data (Day 12), loaded through the same methods, like SproutFile will =====
+function loadSample() {
+  garden.today = 12;
+  for (const r of ["Kitchen", "Bedroom", "Living Room"]) addRoom(r);
+  const [kitchen, bedroom, living] = garden.rooms;
+  const rows = [["Pothos", kitchen, "3"], ["Basil", kitchen, "2"], ["Snake Plant", bedroom, "14"], ["Fern", bedroom, "2"],
+                ["Peace Lily", living, "4"], ["Spotted Begonia", living, "5"], ["Cactus", living, "21"]];
+  for (const r of rows) addPlant(r[0], r[1], r[2], "");
+  const events = [["Pothos", WATER, "4", ""], ["Pothos", FERTILIZE, "5", ""], ["Pothos", WATER, "7", "leaves droopy"],
+                  ["Basil", WATER, "11", ""], ["Snake Plant", WATER, "1", ""], ["Fern", WATER, "9", "misted too"],
+                  ["Peace Lily", WATER, "8", ""], ["Spotted Begonia", WATER, "9", ""], ["Cactus", WATER, "2", ""],
+                  ["Cactus", REPOT, "3", "bigger pot"]];
+  for (const e of events) logCare(garden.plants.find(p => p.name === e[0]), e[1], e[2], e[3]);
+}
+
+// ===== "MainWindow": shows Garden, passes objects (not names or row numbers), pops up any error =====
+let selectedRoom = null, selectedPlant = null, selectedEvent = null, roomFilter = null, shownPlants = [];
+const $ = id => document.getElementById(id);
+function show(msg) { if (msg !== "") { alert(msg); return false; } render(); return true; }
+
+function render() {
+  $("dayLabel").textContent = "Today is Day " + garden.today;
+  renderRooms();
+  shownPlants = search($("searchBox").value, roomFilter, $("statusFilter").value);
+  if (!shownPlants.includes(selectedPlant)) { selectedPlant = null; selectedEvent = null; }
+  let html = "";
+  shownPlants.forEach((p, i) => {
+    const last = getLastWatered(p) === 0 ? "never" : "Day " + getLastWatered(p);
+    const over = getDaysOverdue(p) > 0 ? getDaysOverdue(p) : "";
+    html += `<tr class="row ${p === selectedPlant ? "sel" : ""}" onclick="selectPlant(${i})"><td>${esc(p.name)}</td><td>${esc(p.room.name)}</td>` +
+            `<td>${p.waterInterval}</td><td>${last}</td><td>${getStatus(p)}</td><td>${over}</td></tr>`;
+  });
+  $("plantRows").innerHTML = html || `<tr><td colspan="6" class="hint">No plants match.</td></tr>`;
+  renderHistory();
+  renderSummary();
+}
+function renderRooms() {
+  let list = "", options = `<option value="-1">Any room</option>`;
+  garden.rooms.forEach((r, i) => {
+    list += `<div class="${r === selectedRoom ? "sel" : ""}" onclick="selectRoom(${i})">${esc(r.name)} (${countPlantsInRoom(r)})</div>`;
+    options += `<option value="${i}">${esc(r.name)}</option>`;
+  });
+  $("roomList").innerHTML = list;
+  $("roomFilter").innerHTML = options;
+  $("roomFilter").value = garden.rooms.indexOf(roomFilter);
+}
+function renderHistory() {
+  $("historyTitle").textContent = selectedPlant ? "History: " + selectedPlant.name : "History (select a plant)";
+  if (selectedPlant === null) { $("historyRows").innerHTML = ""; return; }
+  const events = selectedPlant.careEvents;
+  let html = "";
+  for (let i = events.length - 1; i >= 0; i--) {   // backwards loop: newest logged on top (D13)
+    const e = events[i];
+    html += `<tr class="row ${e === selectedEvent ? "sel" : ""}" onclick="selectEvent(${i})"><td>${e.day}</td><td>${e.type}</td><td>${esc(e.note)}</td></tr>`;
+  }
+  $("historyRows").innerHTML = html || `<tr><td colspan="3" class="hint">No care logged yet.</td></tr>`;
+}
+function renderSummary() {
+  const worst = getMostOverduePlant();
+  let worstText = "No plants overdue";
+  if (worst !== null) worstText = worst.name + " (" + plural(getDaysOverdue(worst), "day") + " overdue)";
+  $("summary").innerHTML = `<legend>Summary</legend>
+    <span>Overdue: <b>${countByStatus(OVERDUE)}</b> Due Today: <b>${countByStatus(DUE_TODAY)}</b> OK: <b>${countByStatus(OK)}</b></span>
+    <span>Water: <b>${countEventsByType(WATER)}</b> Fertilize: <b>${countEventsByType(FERTILIZE)}</b> Repot: <b>${countEventsByType(REPOT)}</b></span>
+    <span>Most overdue: <b>${esc(worstText)}</b></span>`;
+}
+function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }   // "1 day", "2 days"
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+function selectRoom(i) { selectedRoom = garden.rooms[i]; render(); }
+function selectPlant(i) { selectedPlant = shownPlants[i]; selectedEvent = null; render(); }
+function selectEvent(i) { selectedEvent = selectedPlant.careEvents[i]; render(); }
+$("roomFilter").addEventListener("change", () => { const i = parseInt($("roomFilter").value, 10); roomFilter = i < 0 ? null : garden.rooms[i]; render(); });
+
+function nextDayClicked() { nextDay(); render(); }
+function addRoomClicked() {
+  const name = prompt("New room name:");
+  if (name !== null) show(addRoom(name));
+}
+function renameRoomClicked() {
+  if (selectedRoom === null) { alert("Select a room first."); return; }
+  const name = prompt("Rename " + selectedRoom.name + " to:", selectedRoom.name);
+  if (name !== null) show(renameRoom(selectedRoom, name));
+}
+function deleteRoomClicked() {
+  if (selectedRoom === null) { alert("Select a room first."); return; }
+  const room = selectedRoom;
+  if (show(deleteRoom(room))) { if (roomFilter === room) roomFilter = null; selectedRoom = null; render(); }
+}
+
+let editingPlant = null;
+function openPlantDialog(plant) {
+  editingPlant = plant;
+  $("plantDialogTitle").textContent = plant ? "Edit Plant" : "Add Plant";
+  $("pRoom").innerHTML = garden.rooms.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join("");
+  $("pName").value = plant ? plant.name : "";
+  $("pRoom").value = plant ? garden.rooms.indexOf(plant.room) : 0;
+  $("pInterval").value = plant ? plant.waterInterval : "";
+  $("pLast").value = "";
+  $("pLast").style.display = $("pLastLabel").style.display = plant ? "none" : "";  // edit has no last-watered box
+  $("plantDialog").showModal();
+}
+function plantDialogOk() {
+  const room = garden.rooms[parseInt($("pRoom").value, 10)] || null;
+  const msg = editingPlant
+    ? editPlant(editingPlant, $("pName").value, room, $("pInterval").value)
+    : addPlant($("pName").value, room, $("pInterval").value, $("pLast").value);
+  if (show(msg)) $("plantDialog").close();
+}
+function editPlantClicked() { if (selectedPlant === null) alert("Select a plant first."); else openPlantDialog(selectedPlant); }
+function deletePlantClicked() {
+  if (selectedPlant === null) { alert("Select a plant first."); return; }
+  const question = "Delete " + selectedPlant.name + " and its " + plural(selectedPlant.careEvents.length, "care event") + "?";
+  if (!confirm(question)) return;   // UI only (D25): Garden.deletePlant still can't fail
+  deletePlant(selectedPlant); selectedPlant = null; render();
+}
+function logCareClicked() {
+  if (selectedPlant === null) { alert("Select a plant first."); return; }
+  $("careDialogTitle").textContent = "Log Care: " + selectedPlant.name;
+  $("cType").value = WATER; $("cDay").value = garden.today; $("cNote").value = "";
+  $("careDialog").showModal();
+}
+function careDialogOk() {
+  if (show(logCare(selectedPlant, $("cType").value, $("cDay").value, $("cNote").value))) $("careDialog").close();
+}
+function deleteEventClicked() {
+  if (selectedEvent === null) { alert("Select an event in the history first."); return; }
+  deleteCareEvent(selectedPlant, selectedEvent); selectedEvent = null; render();
+}
+
+loadSample();
+render();
+</script>
+</body>
+</html>
