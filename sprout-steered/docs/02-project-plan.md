@@ -56,7 +56,7 @@ Models and rules come first (tested), then UI, then save/load. Every step ends w
 | When | Build | Done? |
 |---|---|---|
 | Wed Dec 2 | Plan (this doc), `/class-design`, quick `/ui-prototype` → tag `plan-design-prototype` | ☐ |
-| Thu Dec 3 | **Model:** Room, Plant, CareEvent, manager class: add/edit/delete, all validation, status, last watered, day counter. Tests for the rules. | ☐ |
+| Thu Dec 3 | **Model:** Room, Plant, CareEvent, manager class: add/edit/delete, all validation, status, last watered, day counter. Tests for the rules. *(Done Dec 2: also search + summaries; 17 model tests green.)* | ☑ |
 | Fri Dec 4 | **UI 1:** main window: day counter + Next Day, plant table with Status, add/edit/delete rooms and plants, error pop-ups | ☐ |
 | Sat Dec 5 | **UI 2:** log care + history panel + delete care event; search + room/status filters | ☐ |
 | Sun Dec 6 | **Summaries** (incl. most overdue) + **save/load** + sample data file. Save/load round-trip test. | ☐ |

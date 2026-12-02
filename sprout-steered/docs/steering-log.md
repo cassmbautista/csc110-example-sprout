@@ -118,3 +118,26 @@ You'll use these in your write-up and slides. Template:
   box is UI behavior, not a model rule, so it doesn't need a test. A mistake in one doc can come from an older doc, so
   trace where it came from.
 - **Next:** `/clear`, then `/build-feature` for the model (Room, Plant, CareEvent, Garden + tests) on Dec 3.
+
+## 2026-12-02 — Model: Room, CareEvent, Plant, Garden
+- **Goal:** Build the four model classes from `docs/03-class-design.md` with the planned tests (1–3 per rule). No UI yet.
+- **What I asked for:** A plan before any code. Save→load round trip waits for SproutFile. All of Garden now (search +
+  summaries), plus **one** search test where name + room + status apply at once. No tests for the count loops. Tests
+  pass Room/Plant objects, not names (D16).
+- **How I steered / corrected Claude:**
+  - **Proved a test really guards its rule.** I changed `>` to `>=` in `getMostOverduePlant` on a scratch copy and the
+    tie test failed ("expected Basil but was Mint"), so the test checks D11.
+  - **Caught error messages that didn't match my approved prototype** (`docs/04-ui-prototype.md`): "Add a room before
+    adding a plant.", the duplicate-plant wording, the interval/day messages. The prototype is the spec, so Claude
+    switched to the exact wording.
+  - **Rejected code we haven't learned:** `this(1)` in Garden's constructor and `new ArrayList<Room>(rooms)`. Asked for
+    the same for-each copy that `Plant.getCareEvents` uses.
+  - **Simplified `getDaysOverdue`:** if the status isn't Overdue return 0, otherwise today − due day. No more repeated math.
+  - **Asked why `rooms.remove(room)` but a `==` loop for events.** `remove` uses `.equals`, which is `==` by default.
+    Kept the explicit loop in `removeCareEvent` on purpose, since it's the D13 line I'll show in the demo.
+  - **Added one exact-message test** for the duplicate-plant error, because I'll show it live.
+- **What I learned:** A test is only useful if breaking the rule makes it fail. `list.remove(obj)` compares with
+  `.equals`, which is `==` unless a class writes its own. A helper can return another check's `""`/message directly.
+  The prototype's messages are part of the spec.
+- **Next:** `/clear`, then `/build-feature` UI 1 (main window: day counter, plant table, rooms/plants add/edit/delete,
+  error pop-ups).

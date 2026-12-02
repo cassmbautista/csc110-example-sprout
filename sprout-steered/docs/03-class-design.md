@@ -162,7 +162,7 @@ filters, and summaries.
 | `countByStatus(String status)`, `countPlantsInRoom(Room room)`, `countEventsByType(String type)` → `int` | Summary counts, each one loop (no double-counting). |
 | `getMostOverduePlant()` → `Plant` or `null` | Max loop with `>` (first one wins a tie, D11). `null` → "No plants overdue". |
 | `public static isWholeNumber(String text)` → `boolean` | Not empty, ≤ 9 characters, all digits (D21). |
-| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; number check with a message (`checkWholeNumber` **trims** the text, then calls the strict `isWholeNumber`, D24). Keep each method under 30 lines. |
+| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; number check with a message (`checkWholeNumber` **trims** the text, calls the strict `isWholeNumber`, and requires ≥ 1, D24); `checkCareDay(dayText)` (number, 1..today: used by `logCare` and `addPlant`'s last-watered box); `checkPlant(self, name, room, intervalText)` (shared by `addPlant`/`editPlant`; `self` is `null` when adding, D12). Keep each method under 30 lines. |
 
 **CSC110 concepts shown:** `ArrayList`s of objects, for-each loops, `==` vs `.equals`, String methods (`trim`,
 `toLowerCase`, `contains`, `charAt`), methods returning values, a static method, max loop, counting loops, `null`.
