@@ -21,10 +21,11 @@
 - **Days overdue** = today − due day (Overdue plants only).
 - **Most overdue:** a max loop with `>`, so the first plant wins a tie. If nothing is overdue, the summary says "No plants overdue" (D11).
 - **Names:** plant and room names must not be blank, must be unique ignoring capitals and extra spaces, and can't contain `|`. Edits skip the item itself in the duplicate check (D4, D9, D12).
-- **Water interval:** a whole number ≥ 1.
+- **Water interval:** a whole number ≥ 1. Spaces around any typed number are ignored (D24).
 - **Care event:** type is Water / Fertilize / Repot. Day is from 1 to today (D5). Note is optional and can't contain `|`.
 - **Add Plant:** needs at least one room. The optional "last watered on day ___" box creates a Water event (D6).
-- **Delete room:** rejected while it has plants. **Delete plant:** its care events are deleted too.
+- **Delete room:** rejected while it has plants ("Kitchen still has 2 plants. Move or delete them first."). **Delete plant:** asks to confirm first, then its care events are deleted too (D25).
+- **Add Plant with a bad last-watered day:** nothing is added (D23).
 - **Search:** "contains", ignoring capitals. Search, room filter, and status filter all apply at once.
 - **History panel:** the most recently logged event is on top (a backwards loop), with columns Day | Type | Note (D13).
 - **Save:** a Save button, plus a save on close. A missing file → start empty on Day 1. Bad lines are skipped, and the user is told how many (D8).
@@ -83,7 +84,7 @@ Start from the sample data file (Day 12) unless the test says otherwise. These d
 | 2 | Add room "kitchen " | Rejected: a room with that name already exists | ☐ |
 | 3 | Add plant "Monstera" in Kitchen, interval 7, last watered day 12 | Appears with status OK; OK count +1; Kitchen count +1 | ☐ |
 | 4 | Add plant "pothos " | Rejected: duplicate name, with a suggestion like "Kitchen Pothos" | ☐ |
-| 5 | Add a plant with interval 0, a blank name, or a name with `\|` | Each one rejected with a clear message | ☐ |
+| 5 | Add a plant with interval 0, a blank name, or a name with `\|`; then "Ivy" with last watered 20; then interval "7 " | Each of the first four rejected with a clear message, and Ivy is **not** added; "7 " is accepted | ☐ |
 | 6 | Edit "Pothos" → "POTHOS"; then change its room | Both allowed; history stays attached; room counts update | ☐ |
 | 7 | Search "pot", then filter Kitchen, then filter Overdue | Only plants matching all three show | ☐ |
 | 8 | Select an Overdue plant, log Water on today's day, note "leaves yellowing" | Status → OK; the note is at the top of the history; Overdue count −1; most overdue updates | ☐ |
@@ -91,7 +92,7 @@ Start from the sample data file (Day 12) unless the test says otherwise. These d
 | 10 | Log Water on Day 2 for a plant last watered Day 10 | Accepted, but last watered stays Day 10 | ☐ |
 | 11 | Delete a plant's newest Water event from its history | That event is removed (not a different one); status recalculates from the previous watering | ☐ |
 | 12 | Delete Kitchen while it has plants | Rejected: "Kitchen still has plants" | ☐ |
-| 13 | Delete a plant | The plant and its history are gone; status and events-by-type counts drop | ☐ |
+| 13 | Delete a plant (Cancel first, then OK) | Asks "Delete Basil and its 2 care events?"; Cancel keeps it; OK removes the plant and its history; status and events-by-type counts drop | ☐ |
 | 14 | Click Next Day ×3 | Day 15; the Monstera from #3 is still OK; plants past their due day turn Overdue; most overdue + days overdue update | ☐ |
 | 15 | Two plants tied for most overdue | The one listed first is shown | ☐ |
 | 16 | Save → close → reopen | Same day, rooms, plants, history (same order), summaries | ☐ |

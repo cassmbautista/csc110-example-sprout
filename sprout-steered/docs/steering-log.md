@@ -89,3 +89,32 @@ You'll use these in your write-up and slides. Template:
   the manager; calculations go on the object, with missing info passed as a parameter. One-way links can't disagree.
   A shallow copy is a new list of the same objects. Never save values you can calculate.
 - **Next:** `/clear`, then `/ui-prototype`, then tag `plan-design-prototype`.
+
+## 2026-12-02 — UI prototype
+- **Goal:** Build `docs/prototype/index.html` and fill in `docs/04-ui-prototype.md`, so I could click through my manual
+  test checklist before writing any Swing.
+- **What I asked for:** One main screen, and a prototype that actually **enforces Garden's rules** (duplicate names,
+  future days, delete room with plants), not just a mockup.
+- **How I steered / corrected Claude:**
+  - **Changed two of Claude's error messages.** The delete-room message now says how many plants are left ("Kitchen
+    still has 2 plants…"), because Garden already counts plants per room. The duplicate-plant suggestion uses the room
+    I picked ("Bedroom Pothos"), not always Kitchen.
+  - **Chose to make the most-overdue tie myself** (Pothos watered on Day 8, tied with Fern), so the sample data starts
+    with one clear "most overdue" plant.
+  - **Scripted my clicks in a headless browser** to take screenshots, and reported what passed and what didn't.
+  - **Confirmed Claude's catch:** `addPlant` must check the last-watered day before adding the plant (D23). I checked
+    that Ivy with day 20 isn't added.
+  - **Trailing space in numbers:** Claude flagged before my click-through that "7 " would be rejected as "not a whole
+    number". I confirmed it while clicking through and picked where the trim goes: one step earlier, in
+    `checkWholeNumber`, so `isWholeNumber` stays strict and its D21 tests don't change (D24).
+  - **Asked for "Delete Basil and its 2 care events?"** before deleting a plant, and worked out that it's UI only (D25).
+  - **Corrected Claude's pushback on the Monstera demo.** Claude said the plan never claimed Monstera turns Overdue.
+    I traced the idea to my proposal's 60-second demo and to Claude's earlier demo-story message in the plan chat, so
+    we fixed the proposal instead of the plan.
+  - **Caught "1 days overdue"**, and decided Edit's duplicate message doesn't need a suggested name.
+  - **Re-tested round 1:** everything passed, including first-wins-the-tie.
+- **What I learned:** A change method should check everything before it changes anything. Otherwise an error can
+  leave a half-added plant. Cleaning up input *before* a strict check keeps the check and its tests the same. A confirm
+  box is UI behavior, not a model rule, so it doesn't need a test. A mistake in one doc can come from an older doc, so
+  trace where it came from.
+- **Next:** `/clear`, then `/build-feature` for the model (Room, Plant, CareEvent, Garden + tests) on Dec 3.

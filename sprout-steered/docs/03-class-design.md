@@ -152,7 +152,7 @@ filters, and summaries.
 | `addRoom(String name)` → `String` | Checks the name, adds the room. |
 | `renameRoom(Room room, String newName)` → `String` | Same name rules, skips the room itself in the duplicate check (D12). |
 | `deleteRoom(Room room)` → `String` | Rejects with "Kitchen still has plants" if any plant's room `==` this room. |
-| `addPlant(String name, Room room, String intervalText, String lastWateredText)` → `String` | Checks everything. A non-blank `lastWateredText` also logs a Water event through `logCare` (D6). |
+| `addPlant(String name, Room room, String intervalText, String lastWateredText)` → `String` | Checks everything **first**, including a non-blank `lastWateredText` (1..today), and only then adds the plant and logs the Water event through `logCare` (D6, D23). A bad day adds nothing. |
 | `editPlant(Plant plant, String newName, Room newRoom, String intervalText)` → `String` | Same rules as add, skips itself in the duplicate check (D12). History stays attached. |
 | `deletePlant(Plant plant)` | Removes it. Its events go with it (D14). Can't fail, so it's `void`. |
 | `logCare(Plant plant, String type, String dayText, String note)` → `String` | Checks type, day (1..today), and note, then calls `plant.addCareEvent`. |
@@ -162,7 +162,7 @@ filters, and summaries.
 | `countByStatus(String status)`, `countPlantsInRoom(Room room)`, `countEventsByType(String type)` → `int` | Summary counts, each one loop (no double-counting). |
 | `getMostOverduePlant()` → `Plant` or `null` | Max loop with `>` (first one wins a tie, D11). `null` → "No plants overdue". |
 | `public static isWholeNumber(String text)` → `boolean` | Not empty, ≤ 9 characters, all digits (D21). |
-| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; number check with a message. Keep each method under 30 lines. |
+| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; number check with a message (`checkWholeNumber` **trims** the text, then calls the strict `isWholeNumber`, D24). Keep each method under 30 lines. |
 
 **CSC110 concepts shown:** `ArrayList`s of objects, for-each loops, `==` vs `.equals`, String methods (`trim`,
 `toLowerCase`, `contains`, `charAt`), methods returning values, a static method, max loop, counting loops, `null`.
@@ -197,6 +197,9 @@ and the line looks like it has the wrong number of fields.
 - **`MainWindow`** (`// BEYOND CSC110: extends JFrame`): day label + Next Day, plant table, filters, summaries, history panel, and
   Save button. Keeps `shownPlants` (what the table is showing right now) and uses `shownPlants.get(row)` (D16).
   Skips save-on-close if `loadWasDamaged` (D20). Shows any non-empty message from Garden in a pop-up.
+  Delete Plant first asks "Delete Basil and its 2 care events?" (a `JOptionPane` confirm). That's UI only (D25).
+  Layout, from the prototype: day bar on top, Rooms list on the left (with plant counts), plant table and filters in the middle,
+  history on the right, summaries along the bottom.
 - **`PlantDialog`** (add/edit plant) and **`CareDialog`** (log care): collect text and pass it to Garden.
   Room add/rename can be simple `JOptionPane` input boxes.
 - UI classes never call model setters and never contain rules (D17).
@@ -209,7 +212,10 @@ and the line looks like it has the wrong number of fields.
 | Duplicate plant message suggests a name (e.g. "Kitchen Pothos") | `Garden.addPlant` |
 | Need at least one room before adding a plant | `Garden.addPlant` |
 | Water interval is a whole number ≥ 1 | `Garden.addPlant` / `editPlant` via `checkWholeNumber` |
-| Text is a whole number (no crash on "abc") | `Garden.isWholeNumber` |
+| Text is a whole number (no crash on "abc") | `Garden.isWholeNumber` (strict) |
+| Spaces around a typed number are ignored ("7 " is OK, D24) | `Garden.checkWholeNumber` trims before `isWholeNumber` |
+| A bad last-watered day adds nothing, not even the plant (D23) | `Garden.addPlant` checks the day before adding |
+| Confirm before deleting a plant (D25) | `MainWindow` (UI only, not a model rule) |
 | Care type is Water / Fertilize / Repot | `Garden.logCare` (constants on `CareEvent`) |
 | Care day is 1..today (D5) | `Garden.logCare` |
 | Note has no `\|` | `Garden.logCare` |
@@ -241,5 +247,5 @@ Any non-empty message, a `null` lookup, a wrong field count, or an unknown first
 
 ## Tests planned (model only, 1–3 per rule)
 Name rules (blank / duplicate ignoring case / rename to own name allowed) · `isWholeNumber` (`""`, `"-3"`/`"12a"`/`"99999999999"`, `"007"`) ·
-care day future/zero rejected · last watered ignores an older log (test #10) · status Overdue/Due Today/OK and never watered ·
+care day future/zero rejected · `addPlant` with interval `"7 "` accepted (D24) · `addPlant` with last watered `"20"` on Day 12 adds no plant (D23) · last watered ignores an older log (test #10) · status Overdue/Due Today/OK and never watered ·
 delete room with plants rejected · delete newest Water event recalculates status · most overdue tie · save → load round trip.

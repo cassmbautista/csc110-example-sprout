@@ -171,3 +171,25 @@ about plants. Garden and the loader both already use Garden, so it saves a file.
 `getLoadMessage()`, and `isDamaged()`.
 **Why:** (Student's call.) Skipped lines are a fact about the file, not the garden. Garden never knows files exist.
 **Other options:** Garden stores the skipped count.
+
+## D23: addPlant checks the last-watered day before adding the plant
+**Decided:** `addPlant` checks every input, including a non-blank last-watered day (1..today), before it adds anything.
+Only then does it add the plant and log the Water event.
+**Why:** (Found while building the UI prototype, student confirmed it.) If the plant were added first and `logCare` rejected
+the day afterward, the user would see an error but still get a plant with no history. In the prototype, "Ivy" with last
+watered 20 on Day 12 was correctly **not** added.
+**Other options:** Add first, then remove the plant if `logCare` fails (more steps, easy to get wrong).
+
+## D24: Garden trims typed numbers; isWholeNumber stays strict
+**Decided:** `checkWholeNumber` trims the text before calling `isWholeNumber`, the same way names are trimmed. So `"7 "`
+is accepted as 7. `isWholeNumber` itself still rejects anything that isn't only digits.
+**Why:** (Claude flagged it; student confirmed it in the prototype and chose where the trim goes.) A trailing space was rejected as "not a whole number",
+which would confuse a real user. Keeping `isWholeNumber` strict means its tests from D21 don't change.
+**Other options:** Make `isWholeNumber` trim (it would hide the trim inside a check); leave it strict and confuse users.
+
+## D25: Confirm before deleting a plant (UI only)
+**Decided:** Delete Plant asks "Delete Basil and its 2 care events?" before calling `Garden.deletePlant`. Cancel does nothing.
+**Why:** (Student's call after clicking through the prototype.) A delete also takes the whole history with it and can't be
+undone. This is a UI step, not a rule, so `Garden.deletePlant` stays `void` and can't fail, and there's nothing to test for it.
+Delete Room needs no confirm because it only works on an empty room. Delete Event deletes one row.
+**Other options:** No confirm (one mis-click loses the history); an Undo button (too much for 5 build days).

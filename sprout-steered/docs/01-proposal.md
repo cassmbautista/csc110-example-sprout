@@ -57,8 +57,9 @@ My own Must features:
 - **Names and notes contain `|`:** rejected, because `|` separates fields in the save file.
 
 ## The 60-second demo I imagine
-Add a Monstera to the Kitchen → water it → click **Next Day** a few times → it turns **Overdue** → log a watering
-with a note → it goes back to OK and the summary updates → try to log care for a future day and see the error →
+Add a Monstera to the Kitchen (watered today, every 7 days) → click **Next Day** a few times → the Monstera stays OK
+while plants past their due day turn **Overdue** → log a watering with a note on an Overdue plant → it goes back to OK
+and the summary updates → try to log care for a future day and see the error →
 save, close, reopen, and everything is still there, including the day counter.
 
 ## One stretch goal (if time allows)
