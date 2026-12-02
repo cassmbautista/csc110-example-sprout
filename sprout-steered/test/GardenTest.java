@@ -248,4 +248,17 @@ public class GardenTest {
         Garden garden = makeGarden();
         assertNotEquals("", garden.waterToday(new ArrayList<Plant>()));
     }
+
+    @Test
+    void waterTodaySkipsPlantsAlreadyWateredToday() {
+        Garden garden = makeGarden();
+        garden.addPlant("Pothos", garden.getRooms().get(0), "3", "5");
+        ArrayList<Plant> picked = new ArrayList<Plant>();
+        picked.add(garden.getPlants().get(0));
+
+        assertEquals("", garden.waterToday(picked));
+        assertNotEquals("", garden.waterToday(picked)); // a second click the same day is rejected...
+
+        assertEquals(2, garden.countEventsByType(CareEvent.WATER)); // ...so only one new watering is logged
+    }
 }

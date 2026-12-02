@@ -3,6 +3,7 @@
 // It only shows things and passes clicks to Garden. Garden checks every rule (D15, D17, D26).
 // Saving goes through SproutFile: the Save button, and again when the window closes (D8, D20).
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
@@ -21,6 +22,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 
 // BEYOND CSC110: "extends JFrame" means MainWindow IS a window and gets all of JFrame's methods (inheritance).
@@ -41,6 +44,8 @@ public class MainWindow extends JFrame {
     private JComboBox<String> statusFilterBox;
     private DefaultTableModel plantTableModel;
     private JTable plantTable;
+    private JPanel plantsPanel;
+    private JLabel emptyHint;              // shown above the table when no plants are showing
     private JLabel overdueChip;
     private JLabel dueTodayChip;
     private JLabel okChip;
@@ -71,6 +76,7 @@ public class MainWindow extends JFrame {
         setContentPane(content);
         refresh();
         setSize(1000, 640);
+        setMinimumSize(new Dimension(900, 520));
         setLocationRelativeTo(null);
         // BEYOND CSC110: instead of closing straight away, the X button runs windowClosing() below.
         // "new WindowAdapter() { ... }" is an anonymous class: a one-off object with just the method we need.
@@ -153,13 +159,20 @@ public class MainWindow extends JFrame {
                 }
             }
         });
-        JPanel panel = new JPanel(new BorderLayout(6, 6));
-        panel.setBackground(SproutTheme.CARD);
-        panel.setBorder(SproutTheme.cardBorder("Plants"));
-        panel.add(buildFilterBar(), BorderLayout.NORTH);
-        panel.add(new JScrollPane(plantTable), BorderLayout.CENTER);
-        panel.add(buildPlantButtons(), BorderLayout.SOUTH);
-        return panel;
+        emptyHint = new JLabel();
+        emptyHint.setFont(SproutTheme.BOLD);
+        emptyHint.setForeground(SproutTheme.DUE_TEXT);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(buildFilterBar(), BorderLayout.NORTH);
+        top.add(emptyHint, BorderLayout.SOUTH);
+        plantsPanel = new JPanel(new BorderLayout(6, 6));
+        plantsPanel.setBackground(SproutTheme.CARD);
+        plantsPanel.setBorder(SproutTheme.cardBorder("Plants"));
+        plantsPanel.add(top, BorderLayout.NORTH);
+        plantsPanel.add(new JScrollPane(plantTable), BorderLayout.CENTER);
+        plantsPanel.add(buildPlantButtons(), BorderLayout.SOUTH);
+        return plantsPanel;
     }
 
     private JPanel buildFilterBar() {
@@ -173,8 +186,21 @@ public class MainWindow extends JFrame {
         // Sized for the longest choice, so "Any status" isn't cut off.
         statusFilterBox.setPrototypeDisplayValue("Any status   ");
         roomFilterBox.setPrototypeDisplayValue("Living Room    ");
-        // Enter in the Search box -> filtersChanged() -> refresh() -> garden.search(text, room, status)
-        searchField.addActionListener(e -> filtersChanged());
+        // BEYOND CSC110: a DocumentListener runs every time the text in the box changes, so search works as you type.
+        // Typing in the Search box -> filtersChanged() -> refresh() -> garden.search(text, room, status)
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) {
+                filtersChanged();
+            }
+
+            public void removeUpdate(DocumentEvent e) {
+                filtersChanged();
+            }
+
+            public void changedUpdate(DocumentEvent e) {
+                filtersChanged();
+            }
+        });
         // Room filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
         roomFilterBox.addActionListener(e -> filtersChanged());
         // Status filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
@@ -320,6 +346,25 @@ public class MainWindow extends JFrame {
         }
         for (Plant plant : picked) {
             selectPlant(plant);
+        }
+        refreshPlantsTitle();
+    }
+
+    // Says how many plants are showing, and what to do when none are (first run, or filters hide everything).
+    private void refreshPlantsTitle() {
+        int total = garden.getPlants().size();
+        int showing = shownPlants.size();
+        if (showing == total) {
+            plantsPanel.setBorder(SproutTheme.cardBorder("Plants (" + total + ")"));
+        } else {
+            plantsPanel.setBorder(SproutTheme.cardBorder("Plants: showing " + showing + " of " + total));
+        }
+        if (total == 0) {
+            emptyHint.setText("  No plants yet. Click Add Plant to start (it will ask for a room first if you have none).");
+        } else if (showing == 0) {
+            emptyHint.setText("  No plants match the search and filters. Click Show all to see every plant.");
+        } else {
+            emptyHint.setText("");
         }
     }
 
@@ -522,7 +567,15 @@ public class MainWindow extends JFrame {
         refresh();
     }
 
+    // Every plant needs a room, so with no rooms yet, explain why and open the Rooms window first.
     private void addPlantClicked() {
+        if (garden.getRooms().size() == 0) {
+            JOptionPane.showMessageDialog(this, "Every plant lives in a room. Add a room first, then click Done.");
+            roomsClicked();
+            if (garden.getRooms().size() == 0) {
+                return; // they closed the Rooms window without adding one
+            }
+        }
         PlantDialog dialog = new PlantDialog(this, garden, null);
         dialog.setVisible(true); // waits here until the form closes
         if (dialog.wasSaved()) {

@@ -8,22 +8,22 @@ who's thirsty, catch up on care, and set up a new plant.
 **Reset before demo:** the app saves back to `data/sprout.txt` (Save button + save on close), so put the sample file
 back first: in Terminal, in the project folder, run `git restore data/sprout.txt`, then check that line 1 says `DAY|12`.
 Then `bash run.sh`. Starting point: Day 12, 3 rooms, 7 plants, **2 Overdue · 1 Due Today · 4 OK**,
-most overdue **Pothos (2 days)**.
+most overdue **Pothos (2 days)**. *(Numbers checked against the code after the UI update.)*
 
 | # | Click / do | Say (one sentence) | Requirement shown |
 |---|---|---|---|
-| 1 | Launch the app (`bash run.sh`). Point at the day label, the Status column, and the Summary bar. | "It's Day 12 for Jordan, and the summary already says 2 plants are overdue, and Pothos is the worst at 2 days." | Sample data file · 3 linked kinds of objects in `ArrayList`s · calculated summaries |
-| 2 | Type `pot` in Search → **Enter** → Room filter **Kitchen** → Status filter **Overdue**. Then clear the search (**Enter**) and set both filters back to **Any room / Any status**. | "Search, room, and status all apply at once, so only Pothos is left." | Search by name + filters |
-| 3 | Select **Pothos** → **Log Care** → Water, Day `12`, note `leaves yellowing` → OK. | "Jordan waters the Pothos: it turns OK, the note is on top of its **History…** window, Overdue drops to 1, and most overdue becomes Fern." | Add data · status calculated from the log (D3) · **summary updating** |
-| 4 | With Pothos selected → **Log Care** → Day `20` → OK. Read the pop-up, then Cancel. | "You can't log care for a day that hasn't happened yet, and Sprout says exactly why." | **Error case** (validation with a clear message) |
-| 5 | **Add Plant** → name `pothos ` (with a space), room Kitchen, interval 7 → OK. Read the pop-up. Then change the name to `Monstera`, last watered `12` → OK. | "Names are unique even with different capitals and spaces, and it suggests 'Kitchen Pothos'; Monstera goes in fine as OK." | Validation · add main data · OK count +1 |
-| 6 | Click **Rooms…** → select **Kitchen** → **Delete**. Read the pop-up. | "A room with plants in it can't be deleted, so no plant ends up in a room that doesn't exist." | Consistency rule 1 |
-| 7 | Still in the Rooms window, with Kitchen selected → **Rename** → `Galley` → **Done**. | "Every Kitchen plant now says Galley, because each plant points at the same Room object." | Edit main data · objects hold references (Moment A) |
-| 8 | Click **Next Day** 3 times (Day 15). | "Three days later, Monstera is still OK, but Basil, Fern, Peace Lily, and the Begonia are overdue, and Fern is the worst at 4 days." | My twist: day counter · status + summaries recalculate |
-| 9 | Select **Cactus** → **Delete Plant** → "Delete Cactus and its 2 care events?" → OK. | "Deleting a plant deletes its history too, and the Repot count drops to 0." | Remove main data · consistency rule 2 · no double-counting |
-| 10 | Click **Save** → close with the X → `bash run.sh` again. | "Everything comes back: Day 15, Galley, Monstera, the yellowing note, and no Cactus." | **Save → close → reopen** |
+| 1 | Launch the app (`bash run.sh`). Point at the red rows and the chips at the bottom. | "It's Day 12 for Jordan: the chips say 2 plants are overdue, and Pothos is the worst at 2 days." | Sample data file · calculated summaries |
+| 2 | Status filter → **Overdue** (title says *showing 2 of 7*). Type `pot` in Search. Then click **Show all**. | "Filters and search work together and update as I type: only Pothos is overdue *and* matches 'pot'." | Search by name + filters |
+| 3 | Click **Pothos**, Cmd/Ctrl-click **Fern** → **Water 2 Today**. | "Jordan waters both at once: they turn OK, the chips drop to 0 Overdue, and nothing is most overdue anymore." | Add data · status calculated from the log (D3) · **summary updating** |
+| 4 | With both still picked, click **Water 2 Today** again. Read the pop-up. | "A double-click can't log the same watering twice." | **Error case** (a rule with a clear message) |
+| 5 | Click **Basil** → **Log Care…** → Fertilize, Day `20` → OK. Read the pop-up. Change the day to `12`, note `half strength` → OK. Then **History…** → Close. | "No care on a day that hasn't happened yet. On Day 12 it saves, and the note is on top of Basil's history." | **Error case** · history newest first |
+| 6 | **Add Plant** → name `pothos ` (with a space), Kitchen, every 7 → OK. Read the pop-up. Change the name to `Monstera`, last watered `12` → OK. | "Names are unique even with different capitals and spaces, and it suggests 'Kitchen Pothos'. Monstera goes in as OK." | Validation · add main data |
+| 7 | **Rooms…** → **Kitchen** → **Delete**. Read the pop-up. Then **Rename** → `Galley` → **Done**. | "A room with plants can't be deleted. Renaming it changes every Kitchen plant to Galley, because each plant points at the same Room object." | Consistency rule 1 · objects hold references (Moment A) |
+| 8 | Click **Next Day** 3 times (Day 15). | "Three days later: 4 overdue, and Peace Lily is the worst at 3 days. Monstera is still OK." | My twist: day counter · statuses + summary recalculate |
+| 9 | Click **Cactus** → **Delete** → "Delete Cactus and its 2 care events?" → OK. | "Deleting a plant deletes its history too: the repot count drops to 0." | Remove main data · consistency rule 2 |
+| 10 | Click **Save** → close with the X → `bash run.sh` again. | "Everything comes back: Day 15, Galley, Monstera, Basil's note, and no Cactus." | **Save → close → reopen** |
 
-**If I'm short on time:** skip step 7 (the Moment A slide covers it) and click Next Day only once in step 8.
+**If I'm short on time:** skip step 4 and the History part of step 5.
 
 ## How I checked these steps (honest note)
 Claude can't see or click the app. `screencapture` didn't work on my Mac, so during the build I used a scratch Java program

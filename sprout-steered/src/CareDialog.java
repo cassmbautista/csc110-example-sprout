@@ -55,7 +55,7 @@ public class CareDialog extends JDialog {
         JPanel fields = new JPanel(new GridLayout(0, 2, 6, 6));
         fields.add(new JLabel("Type:"));
         fields.add(typeBox);
-        fields.add(new JLabel("Day:"));
+        fields.add(new JLabel("Day (today is " + garden.getToday() + "):"));
         fields.add(dayField);
         fields.add(new JLabel("Note (optional):"));
         fields.add(noteField);

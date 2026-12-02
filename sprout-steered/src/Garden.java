@@ -170,16 +170,24 @@ public class Garden {
     }
 
     // Logs a Water event for today on every plant in the list (the "water several at once" button).
+    // Plants already watered today are skipped, so a double-click can't log the same watering twice.
     // Each one goes through logCare, so the same rules apply as watering one plant at a time.
     public String waterToday(ArrayList<Plant> plants) {
         if (plants.size() == 0) {
             return "Pick at least one plant first.";
         }
+        int watered = 0;
         for (Plant plant : plants) {
-            String problem = logCare(plant, CareEvent.WATER, "" + today, "");
-            if (!problem.equals("")) {
-                return problem;
+            if (plant.getLastWatered() != today) {
+                String problem = logCare(plant, CareEvent.WATER, "" + today, "");
+                if (!problem.equals("")) {
+                    return problem;
+                }
+                watered++;
             }
+        }
+        if (watered == 0) {
+            return "Already watered today. (Use Log Care to add another watering on purpose.)";
         }
         return "";
     }

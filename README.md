@@ -12,7 +12,7 @@ CSC110 Claude Code starter packet and meet the same requirements. The difference
 | **Rooms** | A `String` on each plant | A `Room` object, so renaming a room reaches every plant |
 | **Loading the save file** | Builds objects directly | Reuses Garden's own add methods, so bad lines hit the same rules as the app |
 | **Decisions recorded** | 7 | 31 |
-| **Tests** | 9 | 28 |
+| **Tests** | 9 | 29 |
 
 Neither is "wrong." The okay version works and would pass. The steered version shows what you get when every design
 choice traces back to a question **you** asked.
@@ -41,7 +41,7 @@ Each project's milestones are tagged with a prefix:
   buttons. That program isn't in the repo. A real student just runs the app.
 - After the build, the instructor gave the steered app a **UI polish pass**: a green theme, status colors with words,
   Water Today for one or several picked plants, Log Care and History… side by side, rooms managed in their own window,
-  history shown only when asked, double-click to edit, and buttons that only turn on when they can work
-  (`SproutTheme`, `StatusCellRenderer`, `RoomsDialog`, `HistoryDialog`, `MainWindow`, plus `Garden.waterToday` with
-  2 new tests). That pass wasn't steered, so it's **not** in the steering log or the write-up, which still describe the
+  history shown only when asked, search as you type, first-run help, double-click to edit, and buttons that only
+  turn on when they can work (`SproutTheme`, `StatusCellRenderer`, `RoomsDialog`, `HistoryDialog`, `MainWindow`, plus
+  `Garden.waterToday` with 3 new tests). That pass wasn't steered, so it's **not** in the steering log or the write-up, which still describe the
   original three-panel window and 26 tests.

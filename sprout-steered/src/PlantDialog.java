@@ -67,7 +67,7 @@ public class PlantDialog extends JDialog {
         fields.add(new JLabel("Water every (days):"));
         fields.add(intervalField);
         if (plantToEdit == null) {
-            fields.add(new JLabel("Last watered on day (optional):"));
+            fields.add(new JLabel("Last watered on day (optional, today is " + garden.getToday() + "):"));
             fields.add(lastWateredField);
         }
         return fields;
