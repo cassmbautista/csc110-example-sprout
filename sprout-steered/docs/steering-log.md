@@ -243,3 +243,25 @@ You'll use these in your write-up and slides. Template:
   `Garden.ANY_ROOM`, so the label and the rule can't drift apart. The 365 max goes in `checkPlant` and not in
   `checkWholeNumber`, because `checkWholeNumber` is also used for the care day, and days can go way past 365. 26/26 tests.
 - **Next:** `/clear`, then the Dec 7 fresh-clone test, then Should items.
+
+## 2026-12-02 — Final write-up, concept map, README
+- **Goal:** Fill `docs/concept-map.md`, draft `docs/final-writeup.md` and `README.md`, and run the final checks.
+- **What I asked for:** Claude drafts only the factual parts. I write sections 8–10 and my concept-map top 3, and Claude
+  only fixes grammar. Steering focuses on 3 moments: objects not names (D16), last watered calculated from the log (D3),
+  and rejecting `this(1)` / `new ArrayList<Room>(rooms)`. The write-up says honestly how I checked the GUI:
+  `screencapture` didn't work, so my scratch Java program outside the project clicks the real buttons and paints the
+  window to a PNG (that's how `app-main.png` was made).
+- **How I steered / corrected Claude:**
+  - **Wrote my own reflections and top 3** (references, the for-each max loop in `getLastWatered`, encapsulation).
+    Claude found no grammar to change and filled section 7 from my picks.
+  - **In Moment B, I said who did what:** D3 was Claude's answer to my "older watering" question, and D6 (the
+    last-watered box) was my catch.
+  - **Corrected Claude's "not confirmed" checklist rows:** I had clicked #3, 4, 6, 8, 9, 12 and 13 in the real app during
+    UI 1, UI 2 and the bug fix (Monstera add, dup pothos, interval 0, Ivy Day 20, rename to own name, care with a note,
+    Day 99, delete room with plants, Delete Basil Cancel then OK). The tie (#15) was only in the prototype, so it's
+    marked "prototype + JUnit".
+  - **Told Claude to skip GitHub:** the repo stays local and my instructor publishes it later.
+  - Claude caught design-doc drift (D30/D31 were missing) and updated it. Its replace-all accidentally ticked
+    build-order rows, and it put them back.
+- **What I learned:** In a max loop, `>` means a tie doesn't replace the current best, so the first plant found stays.
+- **Next:** `/clear`, then `/demo-prep`. Fresh-clone test. Tag `final` once the slides PDF is in `docs/`.

@@ -80,25 +80,25 @@ Start from the sample data file (Day 12) unless the test says otherwise. These d
 
 | # | Do this | Expect this | Pass? |
 |---|---|---|---|
-| 1 | Launch with `bash run.sh` | Sample data loads: Day 12, 3 rooms, ~6 plants, at least one Overdue; summaries filled in | ☐ |
-| 2 | Add room "kitchen " | Rejected: a room with that name already exists | ☐ |
-| 3 | Add plant "Monstera" in Kitchen, interval 7, last watered day 12 | Appears with status OK; OK count +1; Kitchen count +1 | ☐ |
-| 4 | Add plant "pothos " | Rejected: duplicate name, with a suggestion like "Kitchen Pothos" | ☐ |
-| 5 | Add a plant with interval 0, a blank name, or a name with `\|`; then "Ivy" with last watered 20; then interval "7 " | Each of the first four rejected with a clear message, and Ivy is **not** added; "7 " is accepted | ☐ |
-| 6 | Edit "Pothos" → "POTHOS"; then change its room | Both allowed; history stays attached; room counts update | ☐ |
-| 7 | Search "pot", then filter Kitchen, then filter Overdue | Only plants matching all three show | ☐ |
-| 8 | Select an Overdue plant, log Water on today's day, note "leaves yellowing" | Status → OK; the note is at the top of the history; Overdue count −1; most overdue updates | ☐ |
-| 9 | Log care on Day 20 (today 12), then on Day 0 | Both rejected: "You can't log care for a future day (today is Day 12)" / day must be 1 or more | ☐ |
-| 10 | Log Water on Day 2 for a plant last watered Day 10 | Accepted, but last watered stays Day 10 | ☐ |
-| 11 | Delete a plant's newest Water event from its history | That event is removed (not a different one); status recalculates from the previous watering | ☐ |
-| 12 | Delete Kitchen while it has plants | Rejected: "Kitchen still has plants" | ☐ |
-| 13 | Delete a plant (Cancel first, then OK) | Asks "Delete Basil and its 2 care events?"; Cancel keeps it; OK removes the plant and its history; status and events-by-type counts drop | ☐ |
-| 14 | Click Next Day ×3 | Day 15; the Monstera from #3 is still OK; plants past their due day turn Overdue; most overdue + days overdue update | ☐ |
-| 15 | Two plants tied for most overdue | The one listed first is shown | ☐ |
-| 16 | Save → close → reopen | Same day, rooms, plants, history (same order), summaries | ☐ |
-| 17 | Close without clicking Save, then reopen | Changes are still there (save on close) | ☐ |
-| 18 | Rename `data/sprout.txt`, then launch | App starts empty on Day 1 with a message, no crash | ☐ |
-| 19 | Hand-edit the file: add a care event line for "Ghost Fern" | On load: "1 line was skipped"; everything else loads | ☐ |
+| 1 | Launch with `bash run.sh` | Sample data loads: Day 12, 3 rooms, ~6 plants, at least one Overdue; summaries filled in | ✅ |
+| 2 | Add room "kitchen " | Rejected: a room with that name already exists | ✅ |
+| 3 | Add plant "Monstera" in Kitchen, interval 7, last watered day 12 | Appears with status OK; OK count +1; Kitchen count +1 | ✅ |
+| 4 | Add plant "pothos " | Rejected: duplicate name, with a suggestion like "Kitchen Pothos" | ✅ |
+| 5 | Add a plant with interval 0, a blank name, or a name with `\|`; then "Ivy" with last watered 20; then interval "7 " | Each of the first four rejected with a clear message, and Ivy is **not** added; "7 " is accepted | ✅ |
+| 6 | Edit "Pothos" → "POTHOS"; then change its room | Both allowed; history stays attached; room counts update | ✅ |
+| 7 | Search "pot", then filter Kitchen, then filter Overdue | Only plants matching all three show | ✅ |
+| 8 | Select an Overdue plant, log Water on today's day, note "leaves yellowing" | Status → OK; the note is at the top of the history; Overdue count −1; most overdue updates | ✅ |
+| 9 | Log care on Day 20 (today 12), then on Day 0 | Both rejected: "You can't log care for a future day (today is Day 12)" / day must be 1 or more | ✅ |
+| 10 | Log Water on Day 2 for a plant last watered Day 10 | Accepted, but last watered stays Day 10 | ✅ |
+| 11 | Delete a plant's newest Water event from its history | That event is removed (not a different one); status recalculates from the previous watering | ✅ |
+| 12 | Delete Kitchen while it has plants | Rejected: "Kitchen still has plants" | ✅ |
+| 13 | Delete a plant (Cancel first, then OK) | Asks "Delete Basil and its 2 care events?"; Cancel keeps it; OK removes the plant and its history; status and events-by-type counts drop | ✅ |
+| 14 | Click Next Day ×3 | Day 15; the Monstera from #3 is still OK; plants past their due day turn Overdue; most overdue + days overdue update | ✅ |
+| 15 | Two plants tied for most overdue | The one listed first is shown | ✅ (prototype + JUnit) |
+| 16 | Save → close → reopen | Same day, rooms, plants, history (same order), summaries | ✅ |
+| 17 | Close without clicking Save, then reopen | Changes are still there (save on close) | ✅ |
+| 18 | Rename `data/sprout.txt`, then launch | App starts empty on Day 1 with a message, no crash | ✅ |
+| 19 | Hand-edit the file: add a care event line for "Ghost Fern" | On load: "1 line was skipped"; everything else loads | ✅ |
 
 ## Demo story (3–5 min)
 1. Open the app → sample data (Day 12) → point at the summaries.

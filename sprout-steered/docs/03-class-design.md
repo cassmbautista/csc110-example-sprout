@@ -146,6 +146,7 @@ filters, and summaries.
 
 | Method | Purpose |
 |---|---|
+| `public static final String ANY_ROOM = "Any room"`, `public static final int MAX_WATER_INTERVAL = 365` | Added with D30/D31. `ANY_ROOM` is also the Room filter's first item in `MainWindow`, so the label and the rule can't drift apart. |
 | `Garden()` / `Garden(int startDay)` constructors | Empty garden on Day 1 / on a loaded day. |
 | `getToday()`, `nextDay()` | Read today / add 1 to it. |
 | `getRooms()`, `getPlants()` | Return **copies** of the lists (the UI can read them, not add to them). |
@@ -162,7 +163,7 @@ filters, and summaries.
 | `countByStatus(String status)`, `countPlantsInRoom(Room room)`, `countEventsByType(String type)` → `int` | Summary counts, each one loop (no double-counting). |
 | `getMostOverduePlant()` → `Plant` or `null` | Max loop with `>` (first one wins a tie, D11). `null` → "No plants overdue". |
 | `public static isWholeNumber(String text)` → `boolean` | Not empty, ≤ 9 characters, all digits (D21). |
-| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; number check with a message (`checkWholeNumber` **trims** the text, calls the strict `isWholeNumber`, and requires ≥ 1, D24); `checkCareDay(dayText)` (number, 1..today: used by `logCare` and `addPlant`'s last-watered box); `checkPlant(self, name, room, intervalText)` (shared by `addPlant`/`editPlant`; `self` is `null` when adding, D12). Keep each method under 30 lines. |
+| *private helpers:* `sameName(a, b)`, `checkName(name)`, `checkRoomName(name)`, `checkWholeNumber(text, label)` | Trim + lowercase compare; blank/`\|` check; `checkRoomName` = `checkName` plus "not `ANY_ROOM`" (D30, used by `addRoom`/`renameRoom`); number check with a message (`checkWholeNumber` **trims** the text, calls the strict `isWholeNumber`, and requires ≥ 1, D24); `checkCareDay(dayText)` (number, 1..today: used by `logCare` and `addPlant`'s last-watered box); `checkPlant(self, name, room, intervalText)` (shared by `addPlant`/`editPlant`; `self` is `null` when adding, D12). Keep each method under 30 lines. |
 
 **CSC110 concepts shown:** `ArrayList`s of objects, for-each loops, `==` vs `.equals`, String methods (`trim`,
 `toLowerCase`, `contains`, `charAt`), methods returning values, a static method, max loop, counting loops, `null`.
@@ -226,6 +227,8 @@ and the line looks like it has the wrong number of fields.
 | Duplicate messages name the **existing** item ("Kitchen"), not what was typed ("kitchen ") | `Garden.addRoom` / `renameRoom` / `checkPlant` |
 | Need at least one room before adding a plant | `Garden.addPlant` |
 | Water interval is a whole number ≥ 1 | `Garden.addPlant` / `editPlant` via `checkWholeNumber` |
+| Water interval is at most 365 days (D31) | `Garden.checkPlant` (not `checkWholeNumber`, which care days also use) |
+| No room may be named "Any room" (D30) | `Garden.addRoom` / `renameRoom` via `checkRoomName` |
 | Text is a whole number (no crash on "abc") | `Garden.isWholeNumber` (strict) |
 | Spaces around a typed number are ignored ("7 " is OK, D24) | `Garden.checkWholeNumber` trims before `isWholeNumber` |
 | A bad last-watered day adds nothing, not even the plant (D23) | `Garden.addPlant` checks the day before adding |
