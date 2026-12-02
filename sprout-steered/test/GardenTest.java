@@ -222,4 +222,30 @@ public class GardenTest {
         assertEquals(1, found.size());
         assertSame(pothos, found.get(0));
     }
+
+    // ---------- Watering several plants at once ----------
+
+    @Test
+    void waterTodayWatersEveryPickedPlantOnce() {
+        Garden garden = makeGarden();
+        garden.addPlant("Pothos", garden.getRooms().get(0), "3", "5");
+        garden.addPlant("Fern", garden.getRooms().get(1), "2", "5");
+        garden.addPlant("Cactus", garden.getRooms().get(1), "30", "5");
+        ArrayList<Plant> picked = new ArrayList<Plant>();
+        picked.add(garden.getPlants().get(0));
+        picked.add(garden.getPlants().get(1));
+
+        assertEquals("", garden.waterToday(picked));
+
+        assertEquals(Plant.OK, garden.getPlants().get(0).getStatus(12));
+        assertEquals(Plant.OK, garden.getPlants().get(1).getStatus(12));
+        assertEquals(5, garden.getPlants().get(2).getLastWatered()); // Cactus wasn't picked
+        assertEquals(5, garden.countEventsByType(CareEvent.WATER)); // 3 from adding + 2 new
+    }
+
+    @Test
+    void waterTodayWithNoPlantsPickedIsRejected() {
+        Garden garden = makeGarden();
+        assertNotEquals("", garden.waterToday(new ArrayList<Plant>()));
+    }
 }

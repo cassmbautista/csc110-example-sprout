@@ -6,13 +6,13 @@ CSC110 Claude Code starter packet and meet the same requirements. The difference
 | | [`sprout-okay/`](sprout-okay/) | [`sprout-steered/`](sprout-steered/) |
 |---|---|---|
 | **How it was built** | Mostly accepted Claude's suggestions, with a few corrections | Actively steered: lots of "what happens when…?", pushback, and checking |
-| **Classes** | Garden, Plant, CareEvent, GardenFileStore + 2 UI | Garden, Plant, **Room**, CareEvent, SproutFile + 5 UI |
+| **Classes** | Garden, Plant, CareEvent, GardenFileStore + 2 UI | Garden, Plant, **Room**, CareEvent, SproutFile + 7 UI |
 | **How things are linked** | Plants found **by name** | The UI hands Garden the **object** you clicked (`==`); names only in search and the save file |
 | **"Last watered"** | Stored, plus an extra rule so an old watering can't move it backward | **Calculated** from the care log every time, so it can never be wrong |
 | **Rooms** | A `String` on each plant | A `Room` object, so renaming a room reaches every plant |
 | **Loading the save file** | Builds objects directly | Reuses Garden's own add methods, so bad lines hit the same rules as the app |
 | **Decisions recorded** | 7 | 31 |
-| **Tests** | 9 | 26 |
+| **Tests** | 9 | 28 |
 
 Neither is "wrong." The okay version works and would pass. The steered version shows what you get when every design
 choice traces back to a question **you** asked.
@@ -39,7 +39,9 @@ Each project's milestones are tagged with a prefix:
   real time. Its steering log credits Claude when Claude caught something first.
 - Because that "student" couldn't see the screen, it checked the GUI with a small scratch program that clicked the real
   buttons. That program isn't in the repo. A real student just runs the app.
-- After the build, the instructor gave the steered app a **visual polish pass**: a green theme, status colors with words,
-  a one-click Water Today button, double-click to edit, and buttons that only turn on when something is selected
-  (`SproutTheme`, `StatusCellRenderer`, `MainWindow`). That pass wasn't steered, so it's **not** in the steering log.
-  The model classes and all 26 tests are unchanged.
+- After the build, the instructor gave the steered app a **UI polish pass**: a green theme, status colors with words,
+  Water Today for one or several picked plants, Log Care and History… side by side, rooms managed in their own window,
+  history shown only when asked, double-click to edit, and buttons that only turn on when they can work
+  (`SproutTheme`, `StatusCellRenderer`, `RoomsDialog`, `HistoryDialog`, `MainWindow`, plus `Garden.waterToday` with
+  2 new tests). That pass wasn't steered, so it's **not** in the steering log or the write-up, which still describe the
+  original three-panel window and 26 tests.

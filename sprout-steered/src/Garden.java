@@ -169,6 +169,21 @@ public class Garden {
         plant.removeCareEvent(event);
     }
 
+    // Logs a Water event for today on every plant in the list (the "water several at once" button).
+    // Each one goes through logCare, so the same rules apply as watering one plant at a time.
+    public String waterToday(ArrayList<Plant> plants) {
+        if (plants.size() == 0) {
+            return "Pick at least one plant first.";
+        }
+        for (Plant plant : plants) {
+            String problem = logCare(plant, CareEvent.WATER, "" + today, "");
+            if (!problem.equals("")) {
+                return problem;
+            }
+        }
+        return "";
+    }
+
     // ---------- Lookups (only for the loader and duplicate checks, D16) ----------
 
     // Returns null if there is no room with that name.
