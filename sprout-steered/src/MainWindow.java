@@ -6,6 +6,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
@@ -22,12 +24,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 
 // BEYOND CSC110: "extends JFrame" means MainWindow IS a window and gets all of JFrame's methods (inheritance).
 public class MainWindow extends JFrame {
-    private static final String[] COLUMNS = {"Name", "Room", "Every N days", "Last watered", "Status", "Days overdue"};
+    private static final String[] COLUMNS = {"Name", "Room", "Water every", "Last watered", "Status", "Overdue by"};
     private static final String[] HISTORY_COLUMNS = {"Day", "Type", "Note"};
     private static final String ANY_STATUS = "Any status";
 
@@ -49,12 +50,22 @@ public class MainWindow extends JFrame {
     private DefaultTableModel plantTableModel;
     private JTable plantTable;
     private JPanel historyPanel;
-    private TitledBorder historyBorder;
     private DefaultTableModel historyTableModel;
     private JTable historyTable;
-    private JLabel statusSummaryLabel;
+    private JLabel overdueChip;
+    private JLabel dueTodayChip;
+    private JLabel okChip;
     private JLabel typeSummaryLabel;
     private JLabel mostOverdueLabel;
+
+    // Buttons that only make sense when something is selected (see updateButtons).
+    private JButton renameRoomButton;
+    private JButton deleteRoomButton;
+    private JButton waterButton;
+    private JButton editPlantButton;
+    private JButton deletePlantButton;
+    private JButton logCareButton;
+    private JButton deleteEventButton;
 
     public MainWindow(Garden garden, SproutFile file) {
         this.garden = garden;
@@ -65,15 +76,18 @@ public class MainWindow extends JFrame {
         shownEvents = new ArrayList<CareEvent>();
         filterRooms = new ArrayList<Room>();
         rebuildingFilter = false;
-        setTitle("Sprout");
-        setLayout(new BorderLayout(8, 8));
-        add(buildDayBar(), BorderLayout.NORTH);
-        add(buildRoomsPanel(), BorderLayout.WEST);
-        add(buildPlantsPanel(), BorderLayout.CENTER);
-        add(buildHistoryPanel(), BorderLayout.EAST);
-        add(buildSummaryPanel(), BorderLayout.SOUTH);
+        setTitle("Sprout: plant care tracker");
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBackground(SproutTheme.BACKGROUND);
+        content.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        content.add(buildDayBar(), BorderLayout.NORTH);
+        content.add(buildRoomsPanel(), BorderLayout.WEST);
+        content.add(buildPlantsPanel(), BorderLayout.CENTER);
+        content.add(buildHistoryPanel(), BorderLayout.EAST);
+        content.add(buildSummaryPanel(), BorderLayout.SOUTH);
+        setContentPane(content);
         refresh();
-        setSize(1150, 600);
+        setSize(1240, 680);
         setLocationRelativeTo(null);
         // BEYOND CSC110: instead of closing straight away, the X button runs windowClosing() below.
         // "new WindowAdapter() { ... }" is an anonymous class: a one-off object with just the method we need.
@@ -95,18 +109,31 @@ public class MainWindow extends JFrame {
     // ---------- Building the window ----------
     // BEYOND CSC110: "e -> nextDayClicked()" is a lambda: a tiny method Swing runs when the button is clicked.
 
+    // Top bar: the app name on the left, today's day with Next Day in the middle, Save on the right.
     private JPanel buildDayBar() {
+        JLabel title = new JLabel("Sprout");
+        title.setFont(SproutTheme.TITLE);
+        title.setForeground(SproutTheme.GREEN);
         dayLabel = new JLabel();
-        JButton nextDayButton = new JButton("Next Day");
+        dayLabel.setFont(SproutTheme.HEADING);
+        dayLabel.setForeground(SproutTheme.INK);
+        JButton nextDayButton = SproutTheme.primaryButton("Next Day  >");
+        nextDayButton.setToolTipText("Move to tomorrow. Statuses and the summary update.");
         // Next Day button -> nextDayClicked() -> garden.nextDay()
         nextDayButton.addActionListener(e -> nextDayClicked());
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
-        bar.add(dayLabel);
-        bar.add(nextDayButton);
         JButton saveButton = new JButton("Save");
+        saveButton.setToolTipText("Save now. Sprout also saves when you close the window.");
         // Save button -> saveClicked() -> file.save(garden)
         saveButton.addActionListener(e -> saveClicked());
-        bar.add(saveButton);
+        JPanel middle = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        middle.setOpaque(false);
+        middle.add(dayLabel);
+        middle.add(nextDayButton);
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setOpaque(false);
+        bar.add(title, BorderLayout.WEST);
+        bar.add(middle, BorderLayout.CENTER);
+        bar.add(saveButton, BorderLayout.EAST);
         return bar;
     }
 
@@ -114,24 +141,37 @@ public class MainWindow extends JFrame {
         roomListModel = new DefaultListModel<String>();
         roomList = new JList<String>(roomListModel);
         roomList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JButton addButton = new JButton("Add");
-        JButton renameButton = new JButton("Rename");
-        JButton deleteButton = new JButton("Delete");
+        roomList.setFixedCellHeight(28);
+        roomList.setFont(SproutTheme.BODY);
+        // Picking a room only turns the Rename / Delete buttons on (no Garden change)
+        roomList.addListSelectionListener(e -> updateButtons());
+        JButton addButton = new JButton("Add Room");
+        renameRoomButton = new JButton("Rename");
+        deleteRoomButton = new JButton("Delete");
+        deleteRoomButton.setToolTipText("Only empty rooms can be deleted.");
         // Add room button -> addRoomClicked() -> garden.addRoom(name)
         addButton.addActionListener(e -> addRoomClicked());
         // Rename room button -> renameRoomClicked() -> garden.renameRoom(room, newName)
-        renameButton.addActionListener(e -> renameRoomClicked());
+        renameRoomButton.addActionListener(e -> renameRoomClicked());
         // Delete room button -> deleteRoomClicked() -> garden.deleteRoom(room)
-        deleteButton.addActionListener(e -> deleteRoomClicked());
+        deleteRoomButton.addActionListener(e -> deleteRoomClicked());
         JPanel buttons = new JPanel(new GridLayout(3, 1, 4, 4)); // stacked, so the panel can stay narrow
+        buttons.setOpaque(false);
         buttons.add(addButton);
-        buttons.add(renameButton);
-        buttons.add(deleteButton);
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Rooms"));
+        buttons.add(renameRoomButton);
+        buttons.add(deleteRoomButton);
+        JPanel panel = cardPanel("Rooms");
         panel.add(new JScrollPane(roomList), BorderLayout.CENTER);
         panel.add(buttons, BorderLayout.SOUTH);
-        panel.setPreferredSize(new Dimension(210, 0));
+        panel.setPreferredSize(new Dimension(200, 0));
+        return panel;
+    }
+
+    // A white card with a titled edge. Rooms, Plants, and History all use one.
+    private JPanel cardPanel(String title) {
+        JPanel panel = new JPanel(new BorderLayout(6, 6));
+        panel.setBackground(SproutTheme.CARD);
+        panel.setBorder(SproutTheme.cardBorder(title));
         return panel;
     }
 
@@ -143,9 +183,19 @@ public class MainWindow extends JFrame {
         plantTable.setDefaultEditor(Object.class, null);
         // BEYOND CSC110: a selection listener runs whenever a different row is picked.
         // Picking a plant row -> refreshHistory() -> reads plant.getCareEvents() (no Garden change)
-        plantTable.getSelectionModel().addListSelectionListener(e -> refreshHistory());
-        JPanel panel = new JPanel(new BorderLayout(4, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Plants"));
+        plantTable.getSelectionModel().addListSelectionListener(e -> plantPicked());
+        styleTable(plantTable);
+        plantTable.setDefaultRenderer(Object.class, new StatusCellRenderer(4)); // column 4 is Status
+        setColumnWidths(plantTable, new int[] {140, 110, 100, 110, 100, 95});
+        // BEYOND CSC110: a MouseAdapter runs code on mouse clicks. Double-clicking a plant row opens Edit Plant.
+        plantTable.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    editPlantClicked();
+                }
+            }
+        });
+        JPanel panel = cardPanel("Plants");
         panel.add(buildFilterBar(), BorderLayout.NORTH);
         panel.add(new JScrollPane(plantTable), BorderLayout.CENTER);
         panel.add(buildPlantButtons(), BorderLayout.SOUTH);
@@ -160,41 +210,62 @@ public class MainWindow extends JFrame {
         statusFilterBox.addItem(Plant.OVERDUE);
         statusFilterBox.addItem(Plant.DUE_TODAY);
         statusFilterBox.addItem(Plant.OK);
+        // Sized for the longest choice, so "Any status" isn't cut off.
+        statusFilterBox.setPrototypeDisplayValue("Any status   ");
+        roomFilterBox.setPrototypeDisplayValue("Living Room    ");
         // Enter in the Search box -> filtersChanged() -> refresh() -> garden.search(text, room, status)
         searchField.addActionListener(e -> filtersChanged());
         // Room filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
         roomFilterBox.addActionListener(e -> filtersChanged());
         // Status filter -> filtersChanged() -> refresh() -> garden.search(text, room, status)
         statusFilterBox.addActionListener(e -> filtersChanged());
+        JButton showAllButton = new JButton("Show all");
+        showAllButton.setToolTipText("Clear the search and both filters.");
+        // Show all button -> showAllClicked() -> clears the filters -> refresh() -> garden.search("", null, "")
+        showAllButton.addActionListener(e -> showAllClicked());
         // Two rows on purpose: in one FlowLayout row the Status dropdown wrapped out of sight at the default size.
         JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
-        searchRow.add(new JLabel("Search (press Enter):"));
+        searchRow.setOpaque(false);
+        searchRow.add(new JLabel("Search by name:"));
         searchRow.add(searchField);
+        JLabel enterHint = new JLabel("press Enter");
+        enterHint.setForeground(SproutTheme.MUTED);
+        searchRow.add(enterHint);
         JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        filterRow.setOpaque(false);
         filterRow.add(new JLabel("Room:"));
         filterRow.add(roomFilterBox);
         filterRow.add(new JLabel("Status:"));
         filterRow.add(statusFilterBox);
+        filterRow.add(showAllButton);
         JPanel bar = new JPanel(new GridLayout(2, 1)); // 2 rows, 1 column
+        bar.setOpaque(false);
         bar.add(searchRow);
         bar.add(filterRow);
         return bar;
     }
 
     private JPanel buildPlantButtons() {
+        waterButton = SproutTheme.primaryButton("Water Today");
+        waterButton.setToolTipText("Log a watering for the selected plant on today's day.");
         JButton addButton = new JButton("Add Plant");
-        JButton editButton = new JButton("Edit Plant");
-        JButton deleteButton = new JButton("Delete Plant");
+        editPlantButton = new JButton("Edit");
+        editPlantButton.setToolTipText("Or double-click a plant.");
+        deletePlantButton = new JButton("Delete");
+        // Water Today button -> waterTodayClicked() -> garden.logCare(plant, WATER, today, "")
+        waterButton.addActionListener(e -> waterTodayClicked());
         // Add Plant button -> addPlantClicked() -> PlantDialog -> garden.addPlant(name, room, intervalText, lastWateredText)
         addButton.addActionListener(e -> addPlantClicked());
         // Edit Plant button -> editPlantClicked() -> PlantDialog -> garden.editPlant(plant, newName, newRoom, intervalText)
-        editButton.addActionListener(e -> editPlantClicked());
+        editPlantButton.addActionListener(e -> editPlantClicked());
         // Delete Plant button -> deletePlantClicked() -> confirm (D25) -> garden.deletePlant(plant)
-        deleteButton.addActionListener(e -> deletePlantClicked());
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        deletePlantButton.addActionListener(e -> deletePlantClicked());
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        buttons.setOpaque(false);
+        buttons.add(waterButton);
         buttons.add(addButton);
-        buttons.add(editButton);
-        buttons.add(deleteButton);
+        buttons.add(editPlantButton);
+        buttons.add(deletePlantButton);
         return buttons;
     }
 
@@ -203,34 +274,66 @@ public class MainWindow extends JFrame {
         historyTable = new JTable(historyTableModel);
         historyTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         historyTable.setDefaultEditor(Object.class, null); // read-only, like the plant table
-        JButton logButton = new JButton("Log Care");
-        JButton deleteButton = new JButton("Delete Event");
+        styleTable(historyTable);
+        historyTable.setFont(SproutTheme.BODY);
+        setColumnWidths(historyTable, new int[] {45, 85, 170});
+        // Picking a history row only turns the Delete Event button on (no Garden change)
+        historyTable.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        logCareButton = new JButton("Log Care...");
+        logCareButton.setToolTipText("Water, fertilize, or repot on any day up to today, with a note.");
+        deleteEventButton = new JButton("Delete Event");
         // Log Care button -> logCareClicked() -> CareDialog -> garden.logCare(plant, type, dayText, note)
-        logButton.addActionListener(e -> logCareClicked());
+        logCareButton.addActionListener(e -> logCareClicked());
         // Delete Event button -> deleteEventClicked() -> garden.deleteCareEvent(plant, event)
-        deleteButton.addActionListener(e -> deleteEventClicked());
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        buttons.add(logButton);
-        buttons.add(deleteButton);
-        historyBorder = BorderFactory.createTitledBorder("History");
-        historyPanel = new JPanel(new BorderLayout(4, 4));
-        historyPanel.setBorder(historyBorder);
+        deleteEventButton.addActionListener(e -> deleteEventClicked());
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        buttons.setOpaque(false);
+        buttons.add(logCareButton);
+        buttons.add(deleteEventButton);
+        historyPanel = cardPanel("History");
         historyPanel.add(new JScrollPane(historyTable), BorderLayout.CENTER);
         historyPanel.add(buttons, BorderLayout.SOUTH);
-        historyPanel.setPreferredSize(new Dimension(270, 0));
+        historyPanel.setPreferredSize(new Dimension(330, 0));
         return historyPanel;
     }
 
+    // Summary bar: colored chips for each status, then care counts and the most overdue plant.
     private JPanel buildSummaryPanel() {
-        statusSummaryLabel = new JLabel();
+        overdueChip = SproutTheme.chip(SproutTheme.OVERDUE_BACKGROUND, SproutTheme.OVERDUE_TEXT);
+        dueTodayChip = SproutTheme.chip(SproutTheme.DUE_BACKGROUND, SproutTheme.DUE_TEXT);
+        okChip = SproutTheme.chip(SproutTheme.OK_BACKGROUND, SproutTheme.GREEN);
         typeSummaryLabel = new JLabel();
+        typeSummaryLabel.setForeground(SproutTheme.MUTED);
         mostOverdueLabel = new JLabel();
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 30, 4));
-        panel.setBorder(BorderFactory.createTitledBorder("Summary"));
-        panel.add(statusSummaryLabel);
-        panel.add(typeSummaryLabel);
+        mostOverdueLabel.setFont(SproutTheme.BOLD);
+        mostOverdueLabel.setForeground(SproutTheme.INK);
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        panel.setBackground(SproutTheme.CARD);
+        panel.setBorder(BorderFactory.createLineBorder(SproutTheme.LINE, 1, true));
+        panel.add(overdueChip);
+        panel.add(dueTodayChip);
+        panel.add(okChip);
+        panel.add(new JLabel("   "));
         panel.add(mostOverdueLabel);
+        panel.add(new JLabel("   "));
+        panel.add(typeSummaryLabel);
         return panel;
+    }
+
+    // Starting widths for each column, in order, so long names and notes aren't cut off.
+    private void setColumnWidths(JTable table, int[] widths) {
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+    }
+
+    // Taller rows and a bold header so the tables are easier to read.
+    private void styleTable(JTable table) {
+        table.setRowHeight(28);
+        table.setShowVerticalLines(false);
+        table.setGridColor(SproutTheme.LINE);
+        table.getTableHeader().setFont(SproutTheme.BOLD);
+        table.setFillsViewportHeight(true);
     }
 
     // ---------- Showing the garden ----------
@@ -244,6 +347,7 @@ public class MainWindow extends JFrame {
         refreshPlants();
         refreshHistory();
         refreshSummary();
+        updateButtons();
     }
 
     // Rebuilds the Rooms list as "Kitchen (2)" and keeps the same room selected.
@@ -284,7 +388,7 @@ public class MainWindow extends JFrame {
         plantTableModel.setRowCount(0);
         int today = garden.getToday();
         for (Plant plant : shownPlants) {
-            String[] row = {plant.getName(), plant.getRoom().getName(), "" + plant.getWaterInterval(),
+            String[] row = {plant.getName(), plant.getRoom().getName(), countText(plant.getWaterInterval(), "day"),
                     lastWateredText(plant), plant.getStatus(today), daysOverdueText(plant, today)};
             plantTableModel.addRow(row);
         }
@@ -306,7 +410,7 @@ public class MainWindow extends JFrame {
         if (days == 0) {
             return "";
         }
-        return "" + days;
+        return countText(days, "day");
     }
 
     // Shows the selected plant's care events. The backwards loop puts the newest LOGGED event on top (D13).
@@ -316,7 +420,7 @@ public class MainWindow extends JFrame {
         shownEvents = new ArrayList<CareEvent>();
         historyTableModel.setRowCount(0);
         if (plant == null) {
-            setHistoryTitle("History (select a plant)");
+            setHistoryTitle("History (pick a plant)");
             return;
         }
         setHistoryTitle("History: " + plant.getName());
@@ -330,19 +434,18 @@ public class MainWindow extends JFrame {
     }
 
     private void setHistoryTitle(String title) {
-        historyBorder.setTitle(title);
-        historyPanel.repaint(); // BEYOND CSC110: repaint() tells Swing to redraw, so the new title shows
+        historyPanel.setBorder(SproutTheme.cardBorder(title));
     }
 
     // Every number comes from Garden. The summary counts ALL plants, not just the filtered ones.
     private void refreshSummary() {
-        statusSummaryLabel.setText("Overdue: " + garden.countByStatus(Plant.OVERDUE)
-                + "    Due Today: " + garden.countByStatus(Plant.DUE_TODAY)
-                + "    OK: " + garden.countByStatus(Plant.OK));
-        typeSummaryLabel.setText("Water: " + garden.countEventsByType(CareEvent.WATER)
-                + "    Fertilize: " + garden.countEventsByType(CareEvent.FERTILIZE)
-                + "    Repot: " + garden.countEventsByType(CareEvent.REPOT));
+        overdueChip.setText(garden.countByStatus(Plant.OVERDUE) + " Overdue");
+        dueTodayChip.setText(garden.countByStatus(Plant.DUE_TODAY) + " Due Today");
+        okChip.setText(garden.countByStatus(Plant.OK) + " OK");
         mostOverdueLabel.setText("Most overdue: " + mostOverdueText());
+        typeSummaryLabel.setText("Care logged: " + garden.countEventsByType(CareEvent.WATER) + " water, "
+                + garden.countEventsByType(CareEvent.FERTILIZE) + " fertilize, "
+                + garden.countEventsByType(CareEvent.REPOT) + " repot");
     }
 
     // Display only: Garden returns null when nothing is overdue.
@@ -442,7 +545,47 @@ public class MainWindow extends JFrame {
         return false;
     }
 
+    // Turns buttons on only when they can work, so nobody clicks Edit with no plant picked.
+    // This is a screen check, not a data rule, so it belongs here and not in Garden (D26).
+    private void updateButtons() {
+        boolean roomPicked = selectedRoom() != null;
+        boolean plantPicked = selectedPlant() != null;
+        renameRoomButton.setEnabled(roomPicked);
+        deleteRoomButton.setEnabled(roomPicked);
+        waterButton.setEnabled(plantPicked);
+        editPlantButton.setEnabled(plantPicked);
+        deletePlantButton.setEnabled(plantPicked);
+        logCareButton.setEnabled(plantPicked);
+        deleteEventButton.setEnabled(selectedEvent() != null);
+    }
+
     // ---------- What each button does ----------
+
+    // A different plant row was picked: show its history and update which buttons are on.
+    private void plantPicked() {
+        refreshHistory();
+        updateButtons();
+    }
+
+    // The most common job in one click: a Water event for the selected plant, on today's day.
+    private void waterTodayClicked() {
+        Plant plant = selectedPlant();
+        if (plant == null) {
+            showError("Pick a plant first.");
+            return;
+        }
+        if (worked(garden.logCare(plant, CareEvent.WATER, "" + garden.getToday(), ""))) {
+            refresh(); // same Plant object, so it stays selected and its new event shows on top
+        }
+    }
+
+    // Clears the search box and both filters. Each change runs filtersChanged(), which redraws from Garden.
+    private void showAllClicked() {
+        searchField.setText("");
+        roomFilterBox.setSelectedIndex(0);
+        statusFilterBox.setSelectedIndex(0);
+        refresh();
+    }
 
     private void nextDayClicked() {
         garden.nextDay();

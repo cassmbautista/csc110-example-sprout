@@ -4,6 +4,7 @@ import javax.swing.SwingUtilities;
 
 public class Main {
     public static void main(String[] args) {
+        SproutTheme.apply(); // colors and fonts for every window (see SproutTheme)
         SproutFile file = new SproutFile("data/sprout.txt");
         Garden garden = file.load();
         // BEYOND CSC110: Swing windows must be created on the "event thread"; invokeLater does that.

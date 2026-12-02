@@ -69,7 +69,7 @@ that into a rule for the whole app: when the user picks a room, plant, or event,
         }
     }
 ```
-**Also link:** where the row becomes an object: [`MainWindow.selectedEvent`, lines 402–408](https://github.com/cassmbautista/csc110-example-sprout/blob/main/sprout-steered/src/MainWindow.java#L402-L408)
+**Also link:** where the row becomes an object: [`MainWindow.selectedEvent`, lines 505–511](https://github.com/cassmbautista/csc110-example-sprout/blob/main/sprout-steered/src/MainWindow.java#L505-L511)
 (`return shownEvents.get(row);`).
 
 **Speaker notes:** Names can change and row numbers shift when you filter or show a list backwards, but the object itself is
