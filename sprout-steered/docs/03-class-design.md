@@ -175,7 +175,7 @@ so a bad line is rejected by the same rules as the UI. Remembers what went wrong
 |---|---|---|
 | `path` | `String` | `"data/sprout.txt"` |
 | `skippedCount` | `int` | Lines rejected on the last load |
-| `loadMessage` | `String` | `""`, "No save file found…", "sprout.txt is damaged…", or "N lines were skipped" |
+| `loadMessage` | `String` | `""`, "No save file found…", "sprout.txt is damaged…", or "N lines were skipped… They will be removed the next time you save." |
 | `damaged` | `boolean` | True if the DAY line was bad (D20) |
 
 | Method | Purpose |
@@ -184,7 +184,8 @@ so a bad line is rejected by the same rules as the UI. Remembers what went wrong
 | `save(Garden garden)` → `String` | Writes DAY, ROOMs, PLANTs, then each plant's EVENTs in logged order. `""` or an error message. |
 | `load()` → `Garden` | Missing file → `new Garden()`. Bad DAY → `damaged = true`, `new Garden()`. Otherwise reads line by line. |
 | `getSkippedCount()`, `getLoadMessage()`, `isDamaged()` | Read after `load()`. |
-| *private* `loadLine(Garden g, String line)` → `boolean` | Splits one line and calls the matching Garden method. False means the line was skipped. |
+| *private* `loadLine(Garden g, String line)` → `boolean` | Splits one line and calls the matching Garden method. False means the line was skipped. A failed name lookup passes `null` to Garden, which rejects it ("Pick a room…"), so no rule is copied here. |
+| *private* `readGarden(Scanner)`, `readDay(String line)` → `int`, `writeGarden(PrintWriter, Garden)` | Helpers that keep each method short. `readDay` returns `0` for a damaged DAY line. Blank lines are ignored, not counted. |
 
 `// BEYOND CSC110:` file reading/writing (`Scanner(File)`, `PrintWriter`) and the `try/catch` they require stay inside
 this class. **Trap:** use `line.split("\\|", -1)`. Without the `-1`, an empty note at the end of a line disappears,
@@ -193,11 +194,12 @@ and the line looks like it has the wrong number of fields.
 **CSC110 concepts shown:** `Scanner` (on a file instead of the keyboard), while loop, String `split`, nested loops (plants → events).
 
 ### `Main` + UI classes (Swing; tentative until `/ui-prototype`)
-- **`Main`**: creates a `SproutFile`, calls `load()`, and opens `MainWindow` with the Garden.
-  *(Until F8: `Main.buildSampleGarden()` builds the prototype's Day 12 data through Garden's own methods.)*
+- **`Main`**: creates a `SproutFile("data/sprout.txt")`, calls `load()`, opens `MainWindow(garden, file)`, then calls
+  `window.showLoadMessage()` (a pop-up only if the load message isn't `""`).
 - **`MainWindow`** (`// BEYOND CSC110: extends JFrame`): day label + Next Day, plant table, filters, summaries, history panel, and
   Save button. Keeps `shownPlants` (what the table is showing right now) and uses `shownPlants.get(row)` (D16).
-  Skips save-on-close if `loadWasDamaged` (D20). Shows any non-empty message from Garden in a pop-up.
+  Skips save-on-close if `loadWasDamaged` (D20); a successful Save click sets it back to `false` (D29). The X button uses
+  `DO_NOTHING_ON_CLOSE` + a `WindowAdapter` that calls `closeClicked()`. Shows any non-empty message from Garden in a pop-up.
   Delete Plant first asks "Delete Basil and its 2 care events?" (a `JOptionPane` confirm). That's UI only (D25).
   Layout, from the prototype: day bar on top, Rooms list on the left (with plant counts), plant table and filters in the middle,
   history on the right, summaries along the bottom.

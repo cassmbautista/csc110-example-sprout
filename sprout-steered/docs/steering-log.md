@@ -195,3 +195,31 @@ You'll use these in your write-up and slides. Template:
   showed up in the painted window. 21/21 tests.
 - **Next:** `/clear`, then `/build-feature` F8 save/load (`SproutFile`, Save button + save on close, round-trip test) and
   F9 sample data file.
+
+## 2026-12-02 — F8 save/load + F9 sample data (SproutFile)
+- **Goal:** Save and reopen everything with `SproutFile` (`data/sprout.txt`), Save button + save on close, and ship the
+  Day 12 sample data as a real file instead of `Main.buildSampleGarden()`. Save/load was my biggest worry.
+- **What I asked for:** A plan first. Loader must use Garden's own add methods; `try/catch` only inside `SproutFile`,
+  marked BEYOND CSC110; missing file → empty Day 1; damaged DAY → empty AND no save on close (D20); bad lines skipped and
+  counted. Three tests: round trip, one skipped bad line, one damaged DAY line. I wanted to understand every line.
+- **How I steered / corrected Claude:**
+  - **Made the tests use their own file:** a round trip saving to `data/sprout.txt` would overwrite my sample data on
+    every `bash test.sh`. Claude switched to JUnit's `@TempDir` (a fresh folder per test, deleted afterwards).
+  - **Asked two questions before any code was written:** (a) what happens to a PLANT line in a missing room, and
+    (b) do EVENT lines keep the old name after a rename. While building, Claude found that Garden already rejects a
+    `null` room/plant, so `loadLine` has no null check of its own; same result, the rule stays in Garden.
+  - **Tested (b) myself instead of just taking the answer:** renamed Pothos → Golden Pothos, closed, and all 3 EVENT
+    lines said Golden Pothos, because save rewrites the file from the objects.
+  - **Tested the real app in a scratch COPY of the project** with my click-driver, so `data/sprout.txt` stayed safe:
+    sample loads with no pop-up (0 skipped), Day 12, 7 plants; Next Day + Save → `DAY|13`; Next Day + close with X →
+    `DAY|14`; a Ghost Fern line → "1 line was skipped"; `DAY|x` → "damaged, starting fresh", Day 1, and the file still
+    said `DAY|x` after closing; missing file → "No save file found".
+  - **Noticed a silent data loss and asked for a warning:** after a skip, the next save drops that line forever. The
+    message now ends "…will be removed the next time you save." (test updated first, shown failing, then fixed).
+  - Accepted Claude's defaults (blank lines ignored, a failed save-on-close still closes) and approved D29 (a
+    successful Save click turns save-on-close back on after a damaged load).
+- **What I learned:** DAY is read before the loop because the Garden must be built with the real day before any event
+  is checked; otherwise every event after Day 1 is a "future day". One bad PLANT line also skips all its EVENT lines
+  (1 + 2 = "3 lines were skipped"). `split("\\|", -1)` keeps an empty note. Save writes from the objects, not the old
+  file. 24/24 tests.
+- **Next:** `/clear`, then the Dec 7 fresh-clone test (`git clone` into a new folder → `bash run.sh`), then Should items.

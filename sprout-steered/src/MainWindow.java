@@ -1,11 +1,13 @@
 // The main Sprout window: day bar on top, Rooms list on the left, filters + plant table in the middle,
 // the selected plant's History on the right, and the Summary along the bottom.
-// It only shows things and passes clicks to Garden. Garden checks every rule (D15, D17, D26). Save comes later.
+// It only shows things and passes clicks to Garden. Garden checks every rule (D15, D17, D26).
+// Saving goes through SproutFile: the Save button, and again when the window closes (D8, D20).
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
@@ -31,7 +33,9 @@ public class MainWindow extends JFrame {
     private static final String ANY_STATUS = "Any status";
 
     private Garden garden;
-    private ArrayList<Room> shownRooms;       // line i of the Rooms list is shownRooms.get(i)
+    private SproutFile file;
+    private boolean loadWasDamaged;           // true = don't save on close, so a damaged file isn't overwritten (D20)
+    private ArrayList<Room> shownRooms;      // line i of the Rooms list is shownRooms.get(i)
     private ArrayList<Plant> shownPlants;     // row i of the table is shownPlants.get(i) (D16)
     private ArrayList<CareEvent> shownEvents; // row i of the History table is shownEvents.get(i) (D13)
     private ArrayList<Room> filterRooms;      // Room filter item i is filterRooms.get(i - 1); item 0 is "Any room"
@@ -53,8 +57,10 @@ public class MainWindow extends JFrame {
     private JLabel typeSummaryLabel;
     private JLabel mostOverdueLabel;
 
-    public MainWindow(Garden garden) {
+    public MainWindow(Garden garden, SproutFile file) {
         this.garden = garden;
+        this.file = file;
+        loadWasDamaged = file.isDamaged();
         shownRooms = new ArrayList<Room>();
         shownPlants = new ArrayList<Plant>();
         shownEvents = new ArrayList<CareEvent>();
@@ -70,7 +76,21 @@ public class MainWindow extends JFrame {
         refresh();
         setSize(1150, 600);
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // BEYOND CSC110: instead of closing straight away, the X button runs windowClosing() below.
+        // "new WindowAdapter() { ... }" is an anonymous class: a one-off object with just the method we need.
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                closeClicked();
+            }
+        });
+    }
+
+    // Called by Main once the window is showing: pops up "No save file found", "N lines were skipped", etc.
+    public void showLoadMessage() {
+        if (!file.getLoadMessage().equals("")) {
+            JOptionPane.showMessageDialog(this, file.getLoadMessage());
+        }
     }
 
     // ---------- Building the window ----------
@@ -84,7 +104,10 @@ public class MainWindow extends JFrame {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         bar.add(dayLabel);
         bar.add(nextDayButton);
-        bar.add(placeholder("Save button (coming in F8)"));
+        JButton saveButton = new JButton("Save");
+        // Save button -> saveClicked() -> file.save(garden)
+        saveButton.addActionListener(e -> saveClicked());
+        bar.add(saveButton);
         return bar;
     }
 
@@ -209,13 +232,6 @@ public class MainWindow extends JFrame {
         panel.add(typeSummaryLabel);
         panel.add(mostOverdueLabel);
         return panel;
-    }
-
-    // A grey label that marks where a later feature will go.
-    private JLabel placeholder(String text) {
-        JLabel label = new JLabel(text);
-        label.setForeground(Color.GRAY);
-        return label;
     }
 
     // ---------- Showing the garden ----------
@@ -432,6 +448,24 @@ public class MainWindow extends JFrame {
     private void nextDayClicked() {
         garden.nextDay();
         refresh();
+    }
+
+    // Clicking Save on purpose is allowed even after a damaged load; after that, save-on-close is back on (D20).
+    private void saveClicked() {
+        if (worked(file.save(garden))) {
+            loadWasDamaged = false;
+            JOptionPane.showMessageDialog(this, "Saved.");
+        }
+    }
+
+    // X button -> closeClicked() -> file.save(garden), unless the file was damaged at load (D20).
+    // If saving fails, the user sees why, and the app still closes.
+    private void closeClicked() {
+        if (!loadWasDamaged) {
+            worked(file.save(garden));
+        }
+        // BEYOND CSC110: System.exit(0) ends the program (0 means "finished normally").
+        System.exit(0);
     }
 
     private void addRoomClicked() {

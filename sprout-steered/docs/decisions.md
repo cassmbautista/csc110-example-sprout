@@ -221,3 +221,14 @@ every keystroke.
 **Why:** Live typing in Swing needs a `DocumentListener`, which is an anonymous class with three methods. That's a lot
 of beyond-CSC110 code to explain for a small gain. Enter uses the same one-line listener as the buttons.
 **Other options:** Live search with a `DocumentListener` (a Could item if there's time); a separate Search button.
+
+## D29: After a damaged load, clicking Save turns save-on-close back on
+**Decided:** `MainWindow.loadWasDamaged` starts as `file.isDamaged()`. A successful Save click sets it to `false`, so
+from then on closing the window saves as normal. Also: blank lines in `sprout.txt` are ignored, not counted as skipped,
+and if save-on-close fails the error pops up and the app still closes.
+**Why:** (Claude proposed while building F8; student agreed to the blank-line and close-failure defaults.) Once you've
+saved on purpose, the damaged file is already gone, so there's nothing left to protect. A trailing empty line isn't bad
+data. A window that refuses to close because the disk is read-only would be a trap.
+**Other options:** Keep skipping save-on-close for the whole session; count blank lines as skipped; block closing on a failed save.
+**Added (student, after testing):** the skipped-lines message ends with "It/They will be removed the next time you save.",
+because saving rewrites the file from the Garden and skipped lines would otherwise disappear without warning.
