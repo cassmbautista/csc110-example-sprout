@@ -141,3 +141,28 @@ You'll use these in your write-up and slides. Template:
   The prototype's messages are part of the spec.
 - **Next:** `/clear`, then `/build-feature` UI 1 (main window: day counter, plant table, rooms/plants add/edit/delete,
   error pop-ups).
+
+## 2026-12-02 — UI 1: main window, rooms, plants, PlantDialog
+- **Goal:** The Swing main window matching the prototype: day label + Next Day, Rooms list with add/rename/delete, plant
+  table with Status, Add/Edit/Delete Plant through `PlantDialog`, error pop-ups, and the delete-plant confirm (D25).
+  History, filters, summaries, and Save left for later, with grey placeholder labels marking where they go.
+- **What I asked for:** A plan first. Hard-coded sample data in `Main` for now. Placeholder labels and keeping the
+  selected row after add/edit (I picked these from Claude's two questions).
+- **How I steered / corrected Claude:**
+  - **Asked for a comment above every Swing listener** naming the Garden method it calls, so I can trace a button click
+    to the model.
+  - **Set the "no rules in MainWindow" rule:** any `if` that checks data belongs in Garden. Claude listed every `if` left
+    in the UI (selected? Cancel? add vs edit? Garden's message? display wording?) → D26.
+  - **Tested the real app with a scratch Java driver**, because `screencapture` was blocked on my machine. It lives
+    outside the project, opens the real `Main`, clicks the real buttons with `doClick`, types into the real dialogs, reads
+    the pop-up text, and paints the window to a PNG. Every step in Claude's try-it list passed.
+  - **Caught a message bug in the model:** adding `kitchen ` said `"kitchen" already exists` (my typing), not the real
+    room's name. The plant message and the prototype both use the existing name. I asked for a Garden fix with a test:
+    two tests failed first ("kitchen" vs "Kitchen"), then passed.
+  - **Asked for a blank Days overdue instead of 0** (like the prototype), and a **narrower Rooms panel** because
+    "Spotted Begonia" was cut off. Claude stacked the room buttons so they fit at 210 px. I re-ran the driver and all
+    of it looked right. 20/20 tests.
+- **What I learned:** `refresh()` keeps the selection by remembering the Plant *object* and finding it again with `==`,
+  so renaming or moving it doesn't lose it. `trim()` only removes spaces at the ends and `toUpperCase()` would invent a
+  wrong name. The real name only exists in the Room object, so the message has to get it from there.
+- **Next:** `/clear`, then `/build-feature` UI 2 (log care + history panel + delete event; search + room/status filters).

@@ -193,3 +193,14 @@ which would confuse a real user. Keeping `isWholeNumber` strict means its tests 
 undone. This is a UI step, not a rule, so `Garden.deletePlant` stays `void` and can't fail, and there's nothing to test for it.
 Delete Room needs no confirm because it only works on an empty room. Delete Event deletes one row.
 **Other options:** No confirm (one mis-click loses the history); an Undo button (too much for 5 build days).
+
+## D26: UI ifs only check the screen; data checks stay in Garden
+**Decided:** `MainWindow` and `PlantDialog` may only use `if` for screen things: did Garden return a message, is a row
+selected, was Cancel clicked, add vs edit mode, and display wording ("Never", "1 care event"). Anything that checks the
+garden's data (blank names, "is this room empty", "are there any rooms") is left to Garden, even when the UI could check it
+sooner. For example, Add Plant opens even with no rooms, and Garden's "Add a room before adding a plant." pops up on OK.
+Every Swing listener has a comment naming the Garden method it ends up calling.
+**Why:** (Student's request when building UI 1.) Rules in Garden can be tested, and there's only one copy of each rule. The
+listener comments let you trace a button click to the model during the demo.
+**Other options:** Let the UI check some things early (e.g. disable Add Plant when there are no rooms). That's friendlier,
+but it makes a second copy of a rule that tests can't reach.

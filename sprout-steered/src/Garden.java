@@ -61,8 +61,9 @@ public class Garden {
         if (!problem.equals("")) {
             return problem;
         }
-        if (findRoomByName(name) != null) {
-            return "A room named \"" + name.trim() + "\" already exists.";
+        Room existing = findRoomByName(name);
+        if (existing != null) {
+            return "A room named \"" + existing.getName() + "\" already exists.";
         }
         rooms.add(new Room(name.trim()));
         return "";
@@ -76,7 +77,7 @@ public class Garden {
         }
         for (Room other : rooms) {
             if (other != room && sameName(other.getName(), newName)) {
-                return "A room named \"" + newName.trim() + "\" already exists.";
+                return "A room named \"" + other.getName() + "\" already exists.";
             }
         }
         room.setName(newName.trim());

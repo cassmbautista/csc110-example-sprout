@@ -194,12 +194,18 @@ and the line looks like it has the wrong number of fields.
 
 ### `Main` + UI classes (Swing; tentative until `/ui-prototype`)
 - **`Main`**: creates a `SproutFile`, calls `load()`, and opens `MainWindow` with the Garden.
+  *(Until F8: `Main.buildSampleGarden()` builds the prototype's Day 12 data through Garden's own methods.)*
 - **`MainWindow`** (`// BEYOND CSC110: extends JFrame`): day label + Next Day, plant table, filters, summaries, history panel, and
   Save button. Keeps `shownPlants` (what the table is showing right now) and uses `shownPlants.get(row)` (D16).
   Skips save-on-close if `loadWasDamaged` (D20). Shows any non-empty message from Garden in a pop-up.
   Delete Plant first asks "Delete Basil and its 2 care events?" (a `JOptionPane` confirm). That's UI only (D25).
   Layout, from the prototype: day bar on top, Rooms list on the left (with plant counts), plant table and filters in the middle,
   history on the right, summaries along the bottom.
+  Also keeps `shownRooms` (the same idea for the Rooms list). After every change it calls `refresh()`, which rebuilds
+  everything from Garden and keeps the same object selected. Every listener has a comment naming the Garden method it calls.
+- **The only `if`s allowed in UI classes (D26):** "did Garden return a message?", "was anything selected?",
+  "was Cancel clicked?", "add or edit mode?", and display-only wording ("Never", "1 care event" vs "2 care events").
+  Any `if` that checks the garden's data belongs in Garden.
 - **`PlantDialog`** (add/edit plant) and **`CareDialog`** (log care): collect text and pass it to Garden.
   Room add/rename can be simple `JOptionPane` input boxes.
 - UI classes never call model setters and never contain rules (D17).
@@ -210,6 +216,7 @@ and the line looks like it has the wrong number of fields.
 | Name not blank, no `\|`, unique ignoring capitals and leading/trailing spaces (plants and rooms) | `Garden.addPlant` / `editPlant` / `addRoom` / `renameRoom` via `checkName`, `sameName` |
 | Editing skips itself in the duplicate check (D12) | `Garden.editPlant`, `Garden.renameRoom` |
 | Duplicate plant message suggests a name (e.g. "Kitchen Pothos") | `Garden.addPlant` |
+| Duplicate messages name the **existing** item ("Kitchen"), not what was typed ("kitchen ") | `Garden.addRoom` / `renameRoom` / `checkPlant` |
 | Need at least one room before adding a plant | `Garden.addPlant` |
 | Water interval is a whole number ≥ 1 | `Garden.addPlant` / `editPlant` via `checkWholeNumber` |
 | Text is a whole number (no crash on "abc") | `Garden.isWholeNumber` (strict) |

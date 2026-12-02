@@ -49,6 +49,21 @@ public class GardenTest {
         assertEquals(1, garden.getPlants().size());
     }
 
+    // The duplicate-room message names the room that already exists, not what the user typed.
+    @Test
+    void duplicateRoomMessageUsesExistingRoomName() {
+        Garden garden = makeGarden();
+        assertEquals("A room named \"Kitchen\" already exists.", garden.addRoom("kitchen "));
+    }
+
+    @Test
+    void renameDuplicateMessageUsesExistingRoomName() {
+        Garden garden = makeGarden();
+        Room bedroom = garden.getRooms().get(1);
+        assertEquals("A room named \"Kitchen\" already exists.", garden.renameRoom(bedroom, " kitchen"));
+        assertEquals("Bedroom", bedroom.getName());
+    }
+
     @Test
     void renamingToOwnNameWithNewCapitalsIsAllowed() {
         Garden garden = makeGarden();
