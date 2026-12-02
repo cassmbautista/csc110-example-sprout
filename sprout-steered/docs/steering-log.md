@@ -34,3 +34,28 @@ You'll use these in your write-up and slides. Template:
   out of sync. An object reference only exists while the program runs, so a text save file needs something written
   down, like a unique name or an ID, to reconnect objects when loading.
 - **Next:** `/project-plan`
+
+## 2026-12-02 — Project plan
+- **Goal:** Write `docs/02-project-plan.md`: every Dealer's Choice requirement mapped to features, rules,
+  Must/Should/Could, a build order for Dec 3–9 (deliverable was due Nov 30), risks, and a manual test checklist.
+- **What I asked for:** A plan built from my proposal, answering Claude's two rounds of planning questions.
+- **How I steered / corrected Claude:**
+  - **Added a summary Claude's draft didn't have:** the most overdue plant and how many days overdue. It's a
+    find-the-max loop like we did in class, so it's a good one to show. Claude's tie question led to the `>` rule (D11).
+  - **Made the history panel a Must.** Claude recommended it as a Should. My demo is "log a watering with a note and
+    see it", so without the panel I couldn't show the notes I made a Must. Editing care events stayed a Should,
+    since deleting and re-logging covers mistakes (D7).
+  - **Added a loader rule:** a care event line for a plant that isn't in the file (like after a hand-edit) gets
+    skipped and counted, the same as a broken line. Claude extended that to every rule (D8).
+  - **Questioned whether Room needs to be a class** if it's just a name. Claude explained: with a String, renaming
+    a room means updating every plant's copy, and missing one puts a plant in a room that doesn't exist. Plus it's
+    one of the 3 required linked classes. We kept Room as a class (D9).
+  - **Proposed showing history newest-first with a backwards for loop** instead of writing a sort (D13). Claude
+    pointed out that a reversed list means row numbers don't match list positions, so Delete must pass the
+    CareEvent object, not a row number. That's now a risk and test #11.
+  - Agreed with Claude that editing skips the item itself in the duplicate check (D12). I hadn't thought of a
+    rename finding itself.
+- **What I learned:** In a max loop, `>` keeps the first tied item and `>=` keeps the last. Because last watered is
+  worked out from the log, deleting a watering fixes the status automatically. When a list is shown in a different
+  order than it's stored, pass the object itself, not the row number.
+- **Next:** `/class-design`, then `/ui-prototype`, then tag `plan-design-prototype`.

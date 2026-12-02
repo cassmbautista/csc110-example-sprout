@@ -27,3 +27,9 @@ _Avoid_: frequency, schedule.
 Due day = last watered + water interval. A never-watered plant is Due Today. (Filling in the optional
 "last watered on day ___" box when adding a plant creates a Water care event, so it isn't never-watered.)
 _Avoid_: state, alert.
+
+**Days Overdue**: For an Overdue plant, today minus its due day. Only Overdue plants have it.
+_Avoid_: lateness.
+
+**Most Overdue Plant**: The plant with the largest days overdue, shown in the summary. If no plant is overdue, the
+summary says so.
