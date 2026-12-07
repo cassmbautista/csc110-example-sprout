@@ -1,6 +1,5 @@
-# Demo Script
-<!-- Written with /demo-prep on Dec 2. About 3 minutes. Hits every major requirement, one error case,
-summaries updating, and save → close → reopen. The numbers below were worked out from data/sprout.txt (Day 12). -->
+# Demo Practice Notes
+<!-- About 3 minutes. Not graded. -->
 
 **The story:** Jordan has 7 houseplants in 3 rooms and just got back from a long weekend. They open Sprout to see
 who's thirsty, catch up on care, and set up a new plant.
@@ -21,21 +20,9 @@ most overdue **Pothos (2 days)**. *(Numbers checked against the code after the U
 | 7 | **Rooms…** → **Kitchen** → **Delete**. Read the pop-up. Then **Rename** → `Galley` → **Done**. | "A room with plants can't be deleted. Renaming it changes every Kitchen plant to Galley, because each plant points at the same Room object." | Consistency rule 1 · objects hold references (Moment A) |
 | 8 | Click **Next Day** 3 times (Day 15). | "Three days later: 4 overdue, and Peace Lily is the worst at 3 days. Monstera is still OK." | My twist: day counter · statuses + summary recalculate |
 | 9 | Click **Cactus** → **Delete** → "Delete Cactus and its 2 care events?" → OK. | "Deleting a plant deletes its history too: the repot count drops to 0." | Remove main data · consistency rule 2 |
-| 10 | Click **Save** → close with the X → `bash run.sh` again. | "Everything comes back: Day 15, Galley, Monstera, Basil's note, and no Cactus." | **Save → close → reopen** |
 
 **If I'm short on time:** skip step 4 and the History part of step 5.
 
-## How I checked these steps (honest note)
-Claude can't see or click the app. `screencapture` didn't work on my Mac, so during the build I used a scratch Java program
-**outside the project** that starts the real `Main`, clicks the real buttons with `doClick()`, types into the real
-dialogs, reads the pop-up messages, and paints the window to a PNG (that's how `images/app-main.png` was made). Save/load
-was checked on a scratch **copy** of the project so `data/sprout.txt` stayed safe. The driver isn't in the repo, so
-**before Dec 9 I will click this whole script by hand** with `bash run.sh` and a timer.
-
 ## Backup plan
-- Screenshots in the slides: `images/app-main.png` (Day 12 start). Before Dec 9, take a few more by hand while rehearsing
-  (after step 3, the step 4 error pop-up, and the reopened app after step 10).
-- If the app won't start: switch to the screenshots and tell the same story from them.
-- If a step goes wrong live: say what *should* happen, move on, and redo `git restore data/sprout.txt` before the next run.
-- Demo from a **fresh download** of the repo (`git clone` into a new folder → `bash run.sh`), the same way the
-  instructor will run it.
+- Keep screenshots in the slides.
+- If a step goes wrong, say what should happen and keep going.

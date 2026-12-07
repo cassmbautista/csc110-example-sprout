@@ -21,7 +21,7 @@ choice traces back to a question **you** asked.
 In each folder:
 1. **`docs/steering-log.md`**: how the student directed Claude, task by task. Compare the two.
 2. **`docs/decisions.md`**: every "why did you do it that way?" decision.
-3. **`docs/slides-content.md`** (steered) / the class deck: the presentation in the build-story format.
+3. **`docs/final-writeup.md`**: the one-page write-up. **`sprout-steered/docs/slides-content.md`**: the slides.
 4. **`src/`**: the code. Every class starts with a comment saying what it's responsible for.
 
 ## Run them

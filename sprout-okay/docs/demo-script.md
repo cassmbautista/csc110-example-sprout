@@ -1,4 +1,4 @@
-# Demo Script (about 4 minutes)
+# Demo Practice Notes (about 3 minutes)
 
 **Reset before demo:** delete `data/garden.txt`, then launch → sample garden, Day 12.
 
@@ -13,8 +13,6 @@
 | 7 | Select Ivy → Log Care → Fertilize, Day 20 | "It also won't let me log care in the future." | Validation (error case) |
 | 8 | Select Monty → Edit → rename "Big Monty" → History | "Renaming keeps the history because the history lives inside the plant object." | Consistency rule |
 | 9 | Next Day ×3 | "Time passes. More plants go overdue and the summary updates." | Day counter |
-| 10 | Close the app → `run.bat` again | "Everything auto-saved. It's still Day 15, with Ivy and Big Monty." | Save + reopen |
-| 11 | Switch to slides → `Garden.validatePlant` | "Here's the rule code I'm proudest of..." | Code |
 
 ## Backup plan
-Screenshots of steps 1, 3, 5, and 10 are in the slides. If the app won't start, show those and walk through `Garden.java`.
+Keep screenshots in the slides. If something goes wrong, say what should happen and keep going.
