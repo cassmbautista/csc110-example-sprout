@@ -1,21 +1,23 @@
 # Final Write-up
-**Project:** Sprout 🌱 (Dealer's Choice) · *Instructor example*
+**Project:** Sprout (Dealer's Choice) · *Instructor example*
 
 ## My app
-Sprout is for someone with lots of houseplants who keeps forgetting which ones need water. Plants are grouped by room, and each one shows Overdue, Due Today, or OK. A "Today is Day N" counter with a Next Day button makes time easy to show.
+I made Sprout for people who have a lot of houseplants and forget which ones they watered (me). You put your plants in rooms, and each one says if it's overdue, due today, or OK. There's a Next Day button so you don't have to wait a week to see something change.
 
 ## How I built it
-- **Pass the object, not a name.** I wanted the history newest-first, and Claude warned that row 0 on screen would then be the wrong event. I made it a rule everywhere: the window hands Garden the thing you clicked. Deleting the top history row removed the right event.
-- **No stored "last watered."** I asked what happens if I log an older watering. Claude suggested calculating it from the log. Then I noticed new plants would all say "Due Today," so I added an optional "last watered" box that creates a real watering.
-- **Code I couldn't explain.** Claude used `this(1)` and `new ArrayList<Room>(rooms)`. We never learned those, so I asked for a plain loop instead.
+The first big thing was the care history. I wanted the newest one on top, and Claude pointed out that if I did that, the top row on the screen is actually the last thing in the list. So deleting the top row could delete the wrong one. After that I told Claude to always pass along the actual thing I clicked, not the row number. I tested it by deleting the top row and the right one went away.
+
+I also asked what happens if I add a watering from a few days ago. Claude said not to save "last watered" at all and just figure it out from the history. That made sense, but then every new plant said "Due Today" even if I just watered it. So I asked for a box where you can type the last day you watered it.
+
+One time Claude wrote `this(1)` and some one-line way of copying a list. It worked, but we never learned that and I knew I couldn't explain it. I asked it to use a normal loop.
 
 ## Connecting it to class
-- **Classes and objects:** `Garden` keeps the rooms and plants. Each `Plant` points to a `Room` and holds its own list of `CareEvent`s. Because plants share the same `Room` object, renaming a room changes all of them.
-- **Encapsulation:** fields are `private`, and `getRooms()` hands out a copy of the list, so changes have to go through `Garden`, which checks the rules.
-- **Loops:** `getLastWatered()` is the find-the-biggest loop from class.
+This is mostly classes and objects. A Plant has a Room inside it, and it's not just the room's name, it's the actual Room object. A bunch of plants can share one, so when I rename Kitchen they all change. Before this project I didn't really get why that was different from using a String.
+
+My fields are private. If you ask Garden for the rooms it gives you a copy of the list, so you can't sneak a room in without it checking the rules. I also used the loop where you keep track of the biggest number, to find the last day a plant was watered.
 
 ## What I learned
-References finally clicked. The save file has to use names, because you can't write an object into a text file. Names are for the file, objects are for the running program. I also learned that if I can't explain Claude's code, I should ask before accepting it.
+References finally make sense to me. The weird part was that the save file has to use names anyway, because you can't put an object in a text file. Also, Claude is good at catching stuff I didn't think about, but if I can't explain the code I shouldn't keep it.
 
 ## What's next
-I'd add editing a care event, so a wrong day doesn't mean deleting and logging it again.
+I'd let you edit a care entry. Right now if you type the wrong day you have to delete it and add it again, which is kind of annoying.
